@@ -1,11 +1,12 @@
 # Progresso — Gestão Marmitaria
 
-Atualizado em 18/11/2026 (Brasília). Base: código e histórico Git lidos em 07/11; build, testes, CI e validação manual em PostgreSQL executados em 11/11; refatoração de clean code executada em 13/11 (build e testes repetidos a cada tarefa); pendências da refatoração e relatório financeiro concluídos em 13/11; refatoração orientada por padrões .NET executada em 18/11.
+Atualizado em 12/12/2026 (Brasília). Base: código e histórico Git lidos em 07/11; build, testes, CI e validação manual em PostgreSQL executados em 11/11; refatoração de clean code executada em 13/11 (build e testes repetidos a cada tarefa); pendências da refatoração e relatório financeiro concluídos em 13/11; refatoração orientada por padrões .NET executada em 18/11; CORS para o frontend implementado em 12/12 (build e suíte completa executados).
 A migration de refresh tokens foi aplicada ao banco local sem alterar dados existentes; os testes de integração criam e apagam um banco próprio. Hashes só aparecem onde foram vistos no Git.
 
 ## Ponto de retomada
 
 - **Último marco:** pendências da refatoração fechadas (reembolso em transação Serializable, `SaveToken` removido, validação de `dataFinal` mantida no serviço) e `GET /api/relatorios/financeiro` implementado para o Admin, com testes de integração. 195 testes aprovados (99 unitários + 96 de integração) e build com 0 avisos. Em 18/11, refatoração orientada pela skill `dotnet-patterns` (classes seladas, DTOs de resposta imutáveis e fim do estado estático mutável), sem mudança de contrato; a suíte de 195 testes foi repetida e segue verde.
+- **12/12 — CORS:** política nomeada `frontend` com origens em `Cors:OrigensPermitidas` (vazia no `appsettings.json`, `http://localhost:5173` em Development), validada na subida por `CorsSettings.Validar`; `UseCors` antes da autenticação e do rate limiting. Build com 0 avisos e 208 testes aprovados (108 unitários + 100 de integração). **Não verificado:** chamada real de um navegador/frontend e a CI desta branch.
 - **Próxima tarefa:** frontend React/TypeScript (login, listagem de pedidos com filtros e detalhe/status) e, depois, deploy.
 - **Decisão:** teste de carga não será feito agora; a concorrência já é coberta por testes de integração e a prioridade é entrega visível (relatório/frontend).
 - Não repita os testes aprovados em 11/11: os 184 automatizados (96 unitários + 88 de integração, também verdes no CI) e os cenários manuais de seed, `409` de `tipo`/exclusão e cancelamento por Funcionário.

@@ -36,6 +36,12 @@ var limpezaRefreshTokensSettings = builder.Configuration
 
 limpezaRefreshTokensSettings.Validar();
 
+var corsSettings = builder.Configuration
+    .GetSection("Cors")
+    .Get<CorsSettings>() ?? new CorsSettings();
+
+corsSettings.Validar();
+
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
@@ -60,6 +66,7 @@ builder.Services.AddAuthorization(options =>
 });
 
 builder.Services.AdicionarRateLimitingLogin(builder.Configuration);
+builder.Services.AdicionarCorsFrontend(corsSettings);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(
@@ -118,6 +125,10 @@ else
     app.UseHsts();
     app.UseHttpsRedirection();
 }
+
+// Antes da autenticação, para o preflight (OPTIONS sem token) não receber 401;
+// antes do rate limiter, para o 429 do login chegar legível ao navegador.
+app.UseCors(CorsExtensions.PoliticaFrontend);
 
 app.UseRateLimiter();
 
