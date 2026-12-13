@@ -180,13 +180,16 @@ public sealed class SessaoService : ISessaoService
         RenovarTokenDto dto,
         CancellationToken cancellationToken = default)
     {
+        // Sem repetição: refazer a renovação depois que outra requisição rotacionou
+        // o mesmo token o leria como reuso e revogaria a família inteira.
         return await ExecucaoTransacional.ExecutarSerializavelAsync(
             _context,
             transacao => RenovarComTransacaoAsync(transacao, dto, cancellationToken),
             () => new RenovacaoResultado(
                 SituacaoRenovacao.ConflitoConcorrencia,
                 Mensagem: "Ocorreu um conflito ao renovar a sessão. Tente novamente."),
-            cancellationToken);
+            cancellationToken,
+            maximoTentativas: 1);
     }
 
     private async Task<RenovacaoResultado> RenovarComTransacaoAsync(
