@@ -23,6 +23,7 @@ public sealed class ApiIntegrationFixture : IAsyncLifetime
     public const string EmailFuncionario = "funcionario.integracao@marmitaria.test";
     public const string SenhaFuncionario = "Funcionario123!";
     public const decimal TaxaEntrega = 5.00m;
+    public const string OrigemFrontend = "http://frontend.test:5173";
 
     private const string ChaveJwtTeste =
         "chave-jwt-de-teste-com-mais-de-32-caracteres-para-integracao";
@@ -270,6 +271,7 @@ public sealed class ApiIntegrationFixture : IAsyncLifetime
         DefinirVariavel("AdminInicial__Senha", SenhaAdmin);
         DefinirVariavel("RateLimiting__Login__LimiteTentativas", "1000");
         DefinirVariavel("RateLimiting__Login__JanelaEmSegundos", "60");
+        DefinirVariavel("Cors__OrigensPermitidas__0", OrigemFrontend);
         DefinirVariavel("Logging__LogLevel__Default", "Warning");
         DefinirVariavel("Logging__LogLevel__Microsoft.AspNetCore", "Warning");
     }
