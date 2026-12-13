@@ -2,6 +2,7 @@ using System.Net;
 using GestaoMarmitaria.Api.Features.Pagamentos;
 using GestaoMarmitaria.Api.Features.Pedidos;
 using GestaoMarmitaria.Api.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace GestaoMarmitaria.Tests.IntegrationTests;
 
@@ -122,6 +123,34 @@ public class ConcorrenciaIntegrationTests : IntegracaoTesteBase
 
         var reembolso = await LerAsync<ReembolsoRespostaDto>(consulta);
         Assert.Equal(pedido.Total, reembolso.Valor);
+    }
+
+    [Fact]
+    public async Task Cadastros_simultaneos_com_mesmo_email_criam_apenas_um_usuario()
+    {
+        var email = $"concorrente-{Guid.NewGuid():N}@marmitaria.test";
+        var token = await TokenAdminAsync();
+        var corpo = new
+        {
+            nome = "Usuario Concorrente",
+            email,
+            senha = "SenhaSegura123!",
+            perfil = (int)PerfilUsuario.Funcionario
+        };
+
+        var acoes = Enumerable.Range(0, 5)
+            .Select(_ => (Func<Task<HttpResponseMessage>>)(() =>
+                EnviarAsync(HttpMethod.Post, "/api/autenticacao/registrar", corpo, token)))
+            .ToArray();
+
+        var respostas = await ExecutarSimultaneamenteAsync(acoes);
+        var status = respostas.Select(r => r.StatusCode).ToArray();
+
+        Assert.Equal(1, status.Count(s => s == HttpStatusCode.Created));
+        Assert.Equal(4, status.Count(s => s == HttpStatusCode.Conflict));
+
+        await using var contexto = Fixture.CriarDbContext();
+        Assert.Equal(1, await contexto.Usuarios.CountAsync(u => u.Email == email));
     }
 
     [Fact]

@@ -120,9 +120,7 @@ public sealed class SessaoService : ISessaoService
             .AnyAsync(u => u.Email == email, cancellationToken);
         if (emailJaCadastrado)
         {
-            return new RegistroUsuarioResultado(
-                SituacaoRegistroUsuario.EmailJaCadastrado,
-                Mensagem: "O e-mail informado já está registrado.");
+            return EmailJaCadastrado();
         }
 
         var usuario = new Usuario
@@ -134,13 +132,45 @@ public sealed class SessaoService : ISessaoService
 
         usuario.SenhaHash = _passwordHasher.HashPassword(usuario, dto.Senha);
 
-        _context.Usuarios.Add(usuario);
-        await _context.SaveChangesAsync(cancellationToken);
+        if (!await GravarUsuarioAsync(usuario, cancellationToken))
+        {
+            return EmailJaCadastrado();
+        }
 
         return new RegistroUsuarioResultado(
             SituacaoRegistroUsuario.Criado,
             usuario.Id,
             "Usuário registrado com sucesso.");
+    }
+
+    /// <summary>
+    /// A checagem prévia responde rápido, mas dois cadastros simultâneos com o
+    /// mesmo e-mail podem passar por ela: só o índice único decide a corrida.
+    /// </summary>
+    private async Task<bool> GravarUsuarioAsync(
+        Usuario usuario,
+        CancellationToken cancellationToken)
+    {
+        _context.Usuarios.Add(usuario);
+
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+
+            return true;
+        }
+        catch (DbUpdateException ex) when (
+            FalhasBanco.EhViolacaoDeIndiceUnico(ex, IndicesUnicos.UsuarioPorEmail))
+        {
+            return false;
+        }
+    }
+
+    private static RegistroUsuarioResultado EmailJaCadastrado()
+    {
+        return new RegistroUsuarioResultado(
+            SituacaoRegistroUsuario.EmailJaCadastrado,
+            Mensagem: "O e-mail informado já está registrado.");
     }
 
     public async Task<LoginResultado> LoginAsync(
