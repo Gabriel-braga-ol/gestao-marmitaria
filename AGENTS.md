@@ -48,7 +48,7 @@ Pedidos
 - Datas de consulta em Brasília, convertidas para UTC; aplique filtros antes de contagem e paginação.
 - Excluir cliente/produto vinculado retorna `409`; nunca apague histórico por cascata.
 - `CriarPedidoAsync` roda em transação Serializable e confirma com `CommitAsync` logo após o `SaveChangesAsync`. Mantenha.
-- PATCH de status, registro de pagamento, PATCH de disponibilidade e registro de reembolso também usam transação Serializable com `CommitAsync`; conflito `40001` retorna `409`. Não remova essas transações: elas cobrem a corrida pagamento × cancelamento, reembolso × reembolso e a venda no instante em que a disponibilidade muda.
+- PATCH de status, registro de pagamento, PATCH de disponibilidade e registro de reembolso também usam transação Serializable com `CommitAsync`; conflito `40001` é repetido por `ExecucaoTransacional` (até 3 tentativas) e só então retorna `409`; a renovação de sessão usa `maximoTentativas: 1`, pois repeti-la dispararia a detecção de reuso. Não remova essas transações: elas cobrem a corrida pagamento × cancelamento, reembolso × reembolso e a venda no instante em que a disponibilidade muda.
 
 Pagamento e reembolso
 - Um pagamento integral por pedido, valor calculado no backend (itens + taxa), data UTC, independente do status. Índice único em `Pagamento.PedidoId`, FK Restrict; novo pagamento em pedido cancelado retorna `409`.
