@@ -53,7 +53,10 @@ export function PedidosPage() {
 
   return (
     <main className="largo">
-      <h1>Pedidos</h1>
+      <div className="titulo-com-acao">
+        <h1>Pedidos</h1>
+        <Link to="/pedidos/novo">+ Novo pedido</Link>
+      </div>
 
       <FormularioFiltros
         key={busca}
