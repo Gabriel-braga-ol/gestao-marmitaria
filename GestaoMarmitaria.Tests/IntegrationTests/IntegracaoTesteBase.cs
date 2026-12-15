@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using GestaoMarmitaria.Api.Features.Cardapio;
+using GestaoMarmitaria.Api.Features.Compartilhado;
 using GestaoMarmitaria.Api.Features.Pagamentos;
 using GestaoMarmitaria.Api.Features.Pedidos;
 using GestaoMarmitaria.Api.Enums;
@@ -247,7 +248,7 @@ public abstract class IntegracaoTesteBase : IDisposable
         return await LerAsync<PedidoRespostaDto>(resposta);
     }
 
-    protected async Task<PedidosPaginadosRespostaDto> ConsultarPedidosAsync(
+    protected async Task<ItensPaginadosRespostaDto<PedidoRespostaDto>> ConsultarPedidosAsync(
         string filtros,
         string? token = null)
     {
@@ -258,7 +259,7 @@ public abstract class IntegracaoTesteBase : IDisposable
 
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
 
-        return await LerAsync<PedidosPaginadosRespostaDto>(resposta);
+        return await LerAsync<ItensPaginadosRespostaDto<PedidoRespostaDto>>(resposta);
     }
 
     protected async Task<PagamentoRespostaDto> ConsultarPagamentoAsync(int pedidoId)

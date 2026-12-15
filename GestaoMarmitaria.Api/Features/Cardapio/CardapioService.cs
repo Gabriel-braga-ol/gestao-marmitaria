@@ -102,7 +102,7 @@ public sealed class CardapioService : ICardapioService
 
         return new CriacaoItemCardapioResultado(
             SituacaoCriacaoItemCardapio.Criado,
-            MapearItemParaResposta(item, produtoValido));
+            ItemCardapioRespostaDto.Criar(item, produtoValido));
     }
 
     public async Task<AlteracaoDisponibilidadeResultado> AtualizarDisponibilidadeAsync(
@@ -179,43 +179,14 @@ public sealed class CardapioService : ICardapioService
                 cancellationToken);
     }
 
-    /// <summary>
-    /// Grava o item tratando a corrida entre requests: a checagem prévia responde
-    /// rápido, mas só o índice único garante que dois pedidos simultâneos não dupliquem.
-    /// </summary>
-    private async Task<bool> GravarItemAsync(
+    private Task<bool> GravarItemAsync(
         ItemCardapio item,
         CancellationToken cancellationToken)
     {
         _context.ItensCardapio.Add(item);
 
-        try
-        {
-            await _context.SaveChangesAsync(cancellationToken);
-
-            return true;
-        }
-        catch (DbUpdateException ex) when (
-            FalhasBanco.EhViolacaoDeIndiceUnico(
-                ex,
-                IndicesUnicos.ItemCardapioPorDataEProduto))
-        {
-            return false;
-        }
-    }
-
-    private static ItemCardapioRespostaDto MapearItemParaResposta(
-        ItemCardapio item,
-        Produto produto)
-    {
-        return new ItemCardapioRespostaDto
-        {
-            Id = item.Id,
-            Data = item.Data,
-            ProdutoId = item.ProdutoId,
-            NomeProduto = produto.Nome,
-            Preco = produto.Preco,
-            Disponivel = item.Disponivel
-        };
+        return _context.SalvarRespeitandoIndiceUnicoAsync(
+            IndicesUnicos.ItemCardapioPorDataEProduto,
+            cancellationToken);
     }
 }

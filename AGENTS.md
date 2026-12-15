@@ -30,7 +30,7 @@ Conexão (`ConnectionStrings:DefaultConnection`) e `Jwt:ChaveSecreta` ficam em U
 - Comentários explicam o porquê de uma decisão não óbvia (transação, cópia histórica, tolerância de relógio); nunca repita o que o código já diz.
 - Datas de negócio usam o `TimeProvider` injetado (não `DateTime.UtcNow`) e o fuso de Brasília fica em `FusoBrasilia` (não `DateTime.Today`). `Entrega:Taxa` é validada por `EntregaSettings` com `ValidateOnStart`.
 - Erros manuais: `BadRequest(new { mensagem = "..." })`. Preserve o `400` automático com `errors` das Data Annotations.
-- Trate como `409` de duplicidade só a violação do índice esperado, nunca qualquer falha do banco.
+- Trate como `409` de duplicidade só a violação do índice esperado, nunca qualquer falha do banco; grave com `SalvarRespeitandoIndiceUnicoAsync` (`Infra/Data/GravacaoComIndiceUnico.cs`).
 - Divida métodos que misturem validação, consulta, montagem e persistência; extraia regras independentes de HTTP/banco para componentes testáveis. Sem novas camadas sem necessidade concreta. Controllers orquestram; serviços devolvem resultados tipados (sem `IActionResult`) e usam `ExecucaoTransacional.ExecutarSerializavelAsync` quando a operação exigir transação Serializable.
 - Paginação de listagens usa `Paginacao.BuscarPaginaAsync` e o envelope `ItensPaginadosRespostaDto<T>.Criar`, mantendo o mesmo formato e a página excedente vazia.
 - O mapeamento do EF fica em `Infra/Data/Configuracoes/` com `IEntityTypeConfiguration<T>`; `AppDbContext.OnModelCreating` só aplica as configurações.
@@ -45,7 +45,7 @@ Pedidos
 - Entrega exige endereço; retirada tem endereço nulo e taxa zero. Rejeite produtos repetidos antes de comparar contagens.
 - Fluxo: entrega Novo → EmPreparo → Pronto → SaiuParaEntrega → Entregue; retirada Pronto → Entregue. Sem saltos, retornos ou repetição. Não renumere os status (Cancelado=6, terminal).
 - Cancelar só em Novo ou EmPreparo.
-- Datas de consulta em Brasília, convertidas para UTC; aplique filtros antes de contagem e paginação.
+- Datas de consulta em Brasília, convertidas para UTC por `PeriodoBrasilia` (início, fim exclusivo, limite de `dataFinal` e período invertido); aplique filtros antes de contagem e paginação.
 - Excluir cliente/produto vinculado retorna `409`; nunca apague histórico por cascata.
 - `CriarPedidoAsync` roda em transação Serializable e confirma com `CommitAsync` logo após o `SaveChangesAsync`. Mantenha.
 - PATCH de status, registro de pagamento, PATCH de disponibilidade e registro de reembolso também usam transação Serializable com `CommitAsync`; conflito `40001` é repetido por `ExecucaoTransacional` (até 3 tentativas) e só então retorna `409`; a renovação de sessão usa `maximoTentativas: 1`, pois repeti-la dispararia a detecção de reuso. Não remova essas transações: elas cobrem a corrida pagamento × cancelamento, reembolso × reembolso e a venda no instante em que a disponibilidade muda.
@@ -56,7 +56,7 @@ Pagamento e reembolso
 - `pago` e `reembolsoPendente` são `bool?` (omitido não filtra). Pendente = cancelado + pagamento + sem reembolso; `false` é o complemento; `true` com `pago=false` dá lista vazia, não erro.
 
 Relatórios
-- `GET /api/relatorios/financeiro` (só Admin) exige `dataInicial` e `dataFinal` e recorta `Pedido.DataCriacao` em dias de Brasília (início inclusivo, dia seguinte exclusivo). Some pagamentos e reembolsos desses pedidos sem recalcular valores históricos; pendente = cancelado + pagamento + sem reembolso.
+- `GET /api/relatorios/financeiro` (só Admin) exige `dataInicial` e `dataFinal` e recorta `Pedido.DataCriacao` em dias de Brasília (início inclusivo, dia seguinte exclusivo). Some pagamentos e reembolsos desses pedidos sem recalcular valores históricos; pendente = cancelado + pagamento + sem reembolso, definido só em `RegrasReembolso` (usado também pelo filtro `reembolsoPendente`).
 - Retorne `totalPedidos`, `pedidosPagos`, `pedidosReembolsados`, `totalPago`, `totalReembolsado`, `totalReembolsoPendente`, `totalLiquido` e `porFormaPagamento`. Período vazio responde `200` com zeros; datas ausentes/período invertido usam `400` com `errors`; `dataFinal=9999-12-31` mantém `400` com `{ mensagem }`.
 
 Cardápio

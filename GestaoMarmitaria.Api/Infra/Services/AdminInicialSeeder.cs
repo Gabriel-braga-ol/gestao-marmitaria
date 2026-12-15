@@ -86,20 +86,20 @@ public static class AdminInicialSeeder
 
         context.Usuarios.Add(usuario);
 
-        try
-        {
-            await context.SaveChangesAsync(cancellationToken);
+        var gravado = await context.SalvarRespeitandoIndiceUnicoAsync(
+            IndicesUnicos.UsuarioPorEmail,
+            cancellationToken);
 
-            logger.LogInformation(
-                "Admin inicial criado com o e-mail {Email}.",
-                email);
-        }
-        catch (DbUpdateException ex) when (
-            FalhasBanco.EhViolacaoDeIndiceUnico(ex, IndicesUnicos.UsuarioPorEmail))
+        if (!gravado)
         {
             logger.LogWarning(
                 "Seed do Admin inicial ignorado: o e-mail {Email} já está cadastrado.",
                 email);
+            return;
         }
+
+        logger.LogInformation(
+            "Admin inicial criado com o e-mail {Email}.",
+            email);
     }
 }

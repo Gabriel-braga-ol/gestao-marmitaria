@@ -82,7 +82,10 @@ public class CardapioIntegrationTests : IntegracaoTesteBase
 
         var itens = await LerAsync<List<ItemCardapioRespostaDto>>(comData);
 
-        Assert.Contains(itens, i => i.Id == item.Id && i.ProdutoId == marmita.Id);
+        Assert.Contains(itens, i => i.Id == item.Id
+            && i.ProdutoId == marmita.Id
+            && i.NomeProduto == marmita.Nome
+            && i.Preco == marmita.Preco);
     }
 
     [Fact]
@@ -107,6 +110,8 @@ public class CardapioIntegrationTests : IntegracaoTesteBase
         var consultado = await LerAsync<ItemCardapioRespostaDto>(consulta);
 
         Assert.False(consultado.Disponivel);
+        Assert.Equal(marmita.Nome, consultado.NomeProduto);
+        Assert.Equal(marmita.Preco, consultado.Preco);
     }
 
     [Fact]

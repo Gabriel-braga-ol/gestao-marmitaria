@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using GestaoMarmitaria.Api.Enums;
 using GestaoMarmitaria.Api.Features.Compartilhado;
+using GestaoMarmitaria.Api.Infra.Regras;
 
 namespace GestaoMarmitaria.Api.Features.Pedidos
 {
@@ -19,11 +20,11 @@ namespace GestaoMarmitaria.Api.Features.Pedidos
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
-            if (DataInicial.HasValue && DataFinal.HasValue && DataInicial.Value > DataFinal.Value)
-            {
-                yield return new ValidationResult("A data inicial não pode ser posterior à data final.",
-                    new[] { nameof(DataInicial), nameof(DataFinal) });
-            }
+            return PeriodoBrasilia.ValidarOrdem(
+                DataInicial,
+                DataFinal,
+                nameof(DataInicial),
+                nameof(DataFinal));
         }
     }
 }

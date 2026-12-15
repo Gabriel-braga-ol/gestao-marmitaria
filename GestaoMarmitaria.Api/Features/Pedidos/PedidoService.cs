@@ -36,7 +36,7 @@ public interface IPedidoService
 }
 
 public sealed record PedidoPaginadoResultado(
-    PedidosPaginadosRespostaDto? Resposta,
+    ItensPaginadosRespostaDto<PedidoRespostaDto>? Resposta,
     string? Erro);
 
 public enum SituacaoCriacaoPedido
@@ -83,11 +83,11 @@ public sealed class PedidoService : IPedidoService
         ConsultarPedidosDto filtros,
         CancellationToken cancellationToken = default)
     {
-        if (filtros.DataFinal == DateOnly.MaxValue)
+        if (PeriodoBrasilia.DataFinalForaDoLimite(filtros.DataFinal))
         {
             return new PedidoPaginadoResultado(
                 null,
-                "A data final deve ser anterior a 31/12/9999.");
+                PeriodoBrasilia.MensagemDataFinalForaDoLimite);
         }
 
         var consulta = AplicarFiltros(
@@ -104,15 +104,12 @@ public sealed class PedidoService : IPedidoService
             totalRegistros,
             cancellationToken);
 
-        return new PedidoPaginadoResultado(
-            new PedidosPaginadosRespostaDto
-            {
-                Itens = pedidos.Select(MapearPedidoParaResposta).ToList(),
-                Pagina = filtros.Pagina,
-                TamanhoPagina = filtros.TamanhoPagina,
-                TotalRegistros = totalRegistros
-            },
-            null);
+        var resposta = ItensPaginadosRespostaDto<PedidoRespostaDto>.Criar(
+            pedidos.Select(MapearPedidoParaResposta).ToList(),
+            filtros,
+            totalRegistros);
+
+        return new PedidoPaginadoResultado(resposta, null);
     }
 
     public async Task<PedidoRespostaDto?> ObterPorIdAsync(
@@ -272,15 +269,13 @@ public sealed class PedidoService : IPedidoService
 
         if (filtros.DataInicial.HasValue)
         {
-            var inicioUtc = FusoBrasilia.ParaUtc(filtros.DataInicial.Value);
+            var inicioUtc = PeriodoBrasilia.InicioUtc(filtros.DataInicial.Value);
             consulta = consulta.Where(p => p.DataCriacao >= inicioUtc);
         }
 
         if (filtros.DataFinal.HasValue)
         {
-            // A data final é inclusiva para o cliente, mas o filtro SQL é exclusivo:
-            // soma-se um dia inteiro para abranger tudo que foi criado nessa data.
-            var fimUtcExclusivo = FusoBrasilia.ParaUtc(filtros.DataFinal.Value.AddDays(1));
+            var fimUtcExclusivo = PeriodoBrasilia.FimUtcExclusivo(filtros.DataFinal.Value);
             consulta = consulta.Where(p => p.DataCriacao < fimUtcExclusivo);
         }
 
