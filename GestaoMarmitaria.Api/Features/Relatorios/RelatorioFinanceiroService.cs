@@ -1,4 +1,4 @@
-using GestaoMarmitaria.Api.Enums;
+using GestaoMarmitaria.Api.Features.Pagamentos;
 using GestaoMarmitaria.Api.Infra.Data;
 using GestaoMarmitaria.Api.Infra.Regras;
 using GestaoMarmitaria.Api.Models;
@@ -113,9 +113,7 @@ public sealed class RelatorioFinanceiroService : IRelatorioFinanceiroService
         CancellationToken cancellationToken)
     {
         return await pedidos
-            .Where(p => p.Status == StatusPedido.Cancelado
-                && p.Pagamento != null
-                && p.Pagamento.Reembolso == null)
+            .Where(RegrasReembolso.PedidoComReembolsoPendente)
             .SumAsync(p => (decimal?)p.Pagamento!.Valor, cancellationToken) ?? 0m;
     }
 
