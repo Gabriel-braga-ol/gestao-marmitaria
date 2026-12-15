@@ -66,6 +66,10 @@ export function listarPedidos(
   return requisitarAutenticado<ItensPaginados<Pedido>>('/api/pedidos', { consulta, sinal })
 }
 
+export const FormaPagamento = { Pix: 1, Dinheiro: 2, CartaoCredito: 3, CartaoDebito: 4 } as const
+
+export type FormaPagamento = (typeof FormaPagamento)[keyof typeof FormaPagamento]
+
 export const NOME_FORMA_PAGAMENTO: Record<number, string> = {
   1: 'Pix',
   2: 'Dinheiro',
@@ -152,6 +156,23 @@ export function alterarStatus(
     metodo: 'PATCH',
     corpo: { status },
   })
+}
+
+/** Registra o pagamento integral; o valor (itens + taxa) é calculado pela API. */
+export function registrarPagamento(
+  requisitarAutenticado: RequisitarAutenticado,
+  id: number,
+  formaPagamento: FormaPagamento,
+): Promise<Pagamento> {
+  return requisitarAutenticado<Pagamento>(`/api/pedidos/${id}/pagamento`, {
+    metodo: 'POST',
+    corpo: { formaPagamento },
+  })
+}
+
+/** Só Admin; sem corpo: a API copia o valor do pagamento. */
+export function registrarReembolso(requisitarAutenticado: RequisitarAutenticado, id: number): Promise<Reembolso> {
+  return requisitarAutenticado<Reembolso>(`/api/pedidos/${id}/reembolso`, { metodo: 'POST' })
 }
 
 // Pagamento e reembolso respondem 404 quando ainda não existem: para a tela,
