@@ -30,15 +30,15 @@ public sealed class RelatorioFinanceiroService : IRelatorioFinanceiroService
         ConsultarRelatorioFinanceiroDto filtros,
         CancellationToken cancellationToken = default)
     {
-        if (filtros.DataFinal == DateOnly.MaxValue)
+        if (PeriodoBrasilia.DataFinalForaDoLimite(filtros.DataFinal))
         {
             return new RelatorioFinanceiroResultado(
                 null,
-                "A data final deve ser anterior a 31/12/9999.");
+                PeriodoBrasilia.MensagemDataFinalForaDoLimite);
         }
 
-        var inicioUtc = FusoBrasilia.ParaUtc(filtros.DataInicial!.Value);
-        var fimUtcExclusivo = FusoBrasilia.ParaUtc(filtros.DataFinal!.Value.AddDays(1));
+        var inicioUtc = PeriodoBrasilia.InicioUtc(filtros.DataInicial!.Value);
+        var fimUtcExclusivo = PeriodoBrasilia.FimUtcExclusivo(filtros.DataFinal!.Value);
 
         // O período recorta pedidos pela data de criação (dias de Brasília), como na
         // listagem de pedidos; pagamentos e reembolsos são somados dentro desse recorte.

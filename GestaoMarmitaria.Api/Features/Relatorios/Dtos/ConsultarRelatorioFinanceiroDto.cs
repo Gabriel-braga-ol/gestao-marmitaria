@@ -1,3 +1,4 @@
+using GestaoMarmitaria.Api.Infra.Regras;
 using System.ComponentModel.DataAnnotations;
 
 namespace GestaoMarmitaria.Api.Features.Relatorios;
@@ -12,11 +13,10 @@ public class ConsultarRelatorioFinanceiroDto : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (DataInicial.HasValue && DataFinal.HasValue && DataInicial.Value > DataFinal.Value)
-        {
-            yield return new ValidationResult(
-                "A data inicial não pode ser posterior à data final.",
-                new[] { nameof(DataInicial), nameof(DataFinal) });
-        }
+        return PeriodoBrasilia.ValidarOrdem(
+            DataInicial,
+            DataFinal,
+            nameof(DataInicial),
+            nameof(DataFinal));
     }
 }
