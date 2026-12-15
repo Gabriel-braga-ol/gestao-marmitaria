@@ -1,6 +1,6 @@
 # AGENTS.md
 
-API REST de marmitaria (projeto de portfólio): C# / .NET 10, ASP.NET Core, EF Core + PostgreSQL, JWT.
+API REST de marmitaria (projeto de portfólio): C# / .NET 10, ASP.NET Core, EF Core + PostgreSQL, JWT. Frontend em `GestaoMarmitaria.Web/` (React + TypeScript + Vite), em construção.
 Conduza como mentoria prática: explique uma tarefa por vez e deixe o usuário implementar, salvo pedido explícito de edição direta. Responda em português do Brasil.
 
 ## Comece por aqui
@@ -17,6 +17,9 @@ dotnet run --project GestaoMarmitaria.Api --launch-profile http   # http://local
 dotnet ef migrations add [Nome] --project GestaoMarmitaria.Api
 dotnet ef database update --project GestaoMarmitaria.Api
 dotnet user-secrets set "Jwt:ChaveSecreta" "[CHAVE]" --project GestaoMarmitaria.Api
+
+cd GestaoMarmitaria.Web && npm install && npm run dev       # http://localhost:5173 (porta fixa do CORS)
+npm run lint && npm run build                                 # em GestaoMarmitaria.Web
 ```
 
 Conexão (`ConnectionStrings:DefaultConnection`) e `Jwt:ChaveSecreta` ficam em User Secrets; use o ambiente Development.
@@ -35,6 +38,7 @@ Conexão (`ConnectionStrings:DefaultConnection`) e `Jwt:ChaveSecreta` ficam em U
 - Paginação de listagens usa `Paginacao.BuscarPaginaAsync` e o envelope `ItensPaginadosRespostaDto<T>.Criar`, mantendo o mesmo formato e a página excedente vazia.
 - O mapeamento do EF fica em `Infra/Data/Configuracoes/` com `IEntityTypeConfiguration<T>`; `AppDbContext.OnModelCreating` só aplica as configurações.
 - Respostas usam DTOs próprios (não exponha entidade nem navegação). Normalize telefone só com `NormalizacaoTelefone` (dígitos), como e-mail usa `NormalizacaoEmail`.
+- Frontend: nomes em português, código por assunto (`src/features/<assunto>/`, compartilhados em `src/compartilhado/`); a URL da API vem só de `VITE_API_URL`. O backend continua sendo a fonte das regras: o frontend não recalcula valores nem decide permissões além de esconder botões.
 - Commits em pt-BR, seguindo a skill `conventional-commit-review` para tipo, escopo e tamanho da mensagem.
 - A `main` é protegida por ruleset: exige o check `Build e testes` e PR. Trabalhe em branch e abra PR; push direto na `main` é recusado.
 
