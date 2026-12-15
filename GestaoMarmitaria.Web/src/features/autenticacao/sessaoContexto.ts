@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { Perfil } from './api'
+import type { RequisitarAutenticado } from './requisicaoAutenticada'
 
 export interface SessaoAtiva {
   token: string
@@ -17,6 +18,8 @@ export interface ValorSessao {
   estado: EstadoSessao
   entrar: (email: string, senha: string) => Promise<void>
   sair: () => Promise<void>
+  /** Chama a API com o token da sessão, renovando-a num `401`. */
+  requisitarAutenticado: RequisitarAutenticado
 }
 
 export const SessaoContexto = createContext<ValorSessao | null>(null)

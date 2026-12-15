@@ -51,14 +51,15 @@ export function LoginPage() {
     }
   }
 
-  const avisoRestauracao = estado.aviso
+  // Sessão que não pôde ser restaurada ou que expirou durante o uso.
+  const aviso = estado.aviso
 
   return (
     <main>
       <h1>Gestão Marmitaria</h1>
       <h2>Entrar</h2>
 
-      {avisoRestauracao && <p role="status">{avisoRestauracao}</p>}
+      {aviso && <p role="status">{aviso}</p>}
 
       {/* noValidate: as regras de e-mail e senha são as da API, mostradas por campo. */}
       <form onSubmit={enviar} noValidate>

@@ -1,21 +1,17 @@
 import { useEffect, useState } from 'react'
-import { requisitar } from '../../compartilhado/http'
 import { useSessao } from '../autenticacao/sessaoContexto'
 
 const NOME_PERFIL = { Admin: 'Administrador', Funcionario: 'Funcionário' } as const
 
 export function InicioPage() {
-  const { estado, sair } = useSessao()
-  const token = estado.situacao === 'autenticada' ? estado.sessao.token : null
+  const { estado, sair, requisitarAutenticado } = useSessao()
   const [statusApi, setStatusApi] = useState('Verificando a API...')
 
   useEffect(() => {
-    if (token === null) return
-
     const controle = new AbortController()
 
     // Chamada autenticada simples: confirma que o token da sessão é aceito.
-    requisitar('/api/status', { token, sinal: controle.signal })
+    requisitarAutenticado('/api/status', { sinal: controle.signal })
       .then(() => setStatusApi('API online e token aceito.'))
       .catch((erro: unknown) => {
         if (controle.signal.aborted) return
@@ -23,7 +19,7 @@ export function InicioPage() {
       })
 
     return () => controle.abort()
-  }, [token])
+  }, [requisitarAutenticado])
 
   if (estado.situacao !== 'autenticada') return null
 
