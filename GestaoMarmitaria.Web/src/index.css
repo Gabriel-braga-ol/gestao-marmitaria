@@ -13,3 +13,24 @@ main {
   margin: 3rem auto;
   padding: 0 1rem;
 }
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+}
+
+.campo input {
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+}
+
+.erro {
+  color: #c62828;
+}
+
+button {
+  font: inherit;
+  padding: 0.4rem 1rem;
+}
