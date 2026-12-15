@@ -1,12 +1,12 @@
 using GestaoMarmitaria.Api.Enums;
 using GestaoMarmitaria.Api.Features.Compartilhado;
+using GestaoMarmitaria.Api.Features.Pagamentos;
 using GestaoMarmitaria.Api.Infra.Configurations;
 using GestaoMarmitaria.Api.Infra.Data;
 using GestaoMarmitaria.Api.Infra.Regras;
 using GestaoMarmitaria.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using System.Linq.Expressions;
 
 namespace GestaoMarmitaria.Api.Features.Pedidos;
 
@@ -294,25 +294,11 @@ public sealed class PedidoService : IPedidoService
         if (filtros.ReembolsoPendente.HasValue)
         {
             consulta = filtros.ReembolsoPendente.Value
-                ? consulta.Where(TemReembolsoPendente())
-                : consulta.Where(NaoTemReembolsoPendente());
+                ? consulta.Where(RegrasReembolso.PedidoComReembolsoPendente)
+                : consulta.Where(RegrasReembolso.PedidoSemReembolsoPendente);
         }
 
         return consulta;
-    }
-
-    private static Expression<Func<Pedido, bool>> TemReembolsoPendente()
-    {
-        return p => p.Status == StatusPedido.Cancelado
-            && p.Pagamento != null
-            && p.Pagamento.Reembolso == null;
-    }
-
-    private static Expression<Func<Pedido, bool>> NaoTemReembolsoPendente()
-    {
-        return p => p.Status != StatusPedido.Cancelado
-            || p.Pagamento == null
-            || p.Pagamento.Reembolso != null;
     }
 
     private Task<bool> ClienteExisteAsync(
