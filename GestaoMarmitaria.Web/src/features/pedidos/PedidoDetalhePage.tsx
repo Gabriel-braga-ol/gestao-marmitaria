@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { formatarDataHora, formatarMoeda } from '../../compartilhado/formatacao'
 import { ErroApi } from '../../compartilhado/http'
 import { useSessao } from '../autenticacao/sessaoContexto'
 import {
+  FormaPagamento,
   NOME_FORMA_PAGAMENTO,
   NOME_STATUS,
   NOME_TIPO_ENTREGA,
@@ -13,12 +14,15 @@ import {
   obterPagamento,
   obterPedido,
   obterReembolso,
+  registrarPagamento,
+  registrarReembolso,
   type HistoricoStatus,
   type Pagamento,
   type Pedido,
   type Reembolso,
 } from './api'
 import { podeCancelar, proximoStatus } from './fluxoStatus'
+import { podeRegistrarPagamento, reembolsoPendente } from './regrasPagamento'
 
 interface DadosPedido {
   pedido: Pedido
@@ -34,8 +38,8 @@ export function PedidoDetalhePage() {
   const { requisitarAutenticado } = useSessao()
   const voltarPara = `/pedidos${lerBuscaDaLista(useLocation().state)}`
 
-  // Cada alteração de status incrementa a versão para recarregar tudo: o
-  // histórico e o próprio status vêm da API, não de uma atualização local.
+  // Cada ação (status, pagamento, reembolso) incrementa a versão para recarregar
+  // tudo: status, histórico e valores vêm da API, não de uma atualização local.
   const [versao, setVersao] = useState(0)
   const chave = `${id}:${versao}`
   const [resultado, setResultado] = useState<{ chave: string; valor: Resultado } | null>(null)
@@ -76,7 +80,7 @@ export function PedidoDetalhePage() {
         <DetalhePedido
           dados={resultado.valor.dados}
           atualizando={carregando}
-          aoAlterarStatus={() => setVersao((atual) => atual + 1)}
+          aoAtualizar={() => setVersao((atual) => atual + 1)}
         />
       )}
     </main>
@@ -98,10 +102,10 @@ function ErroCarregamento({ erro }: { erro: unknown }) {
 interface PropsDetalhe {
   dados: DadosPedido
   atualizando: boolean
-  aoAlterarStatus: () => void
+  aoAtualizar: () => void
 }
 
-function DetalhePedido({ dados, atualizando, aoAlterarStatus }: PropsDetalhe) {
+function DetalhePedido({ dados, atualizando, aoAtualizar }: PropsDetalhe) {
   const { pedido, historico, pagamento, reembolso } = dados
 
   return (
@@ -131,13 +135,13 @@ function DetalhePedido({ dados, atualizando, aoAlterarStatus }: PropsDetalhe) {
         )}
       </dl>
 
-      <AcoesStatus pedido={pedido} aoAlterar={aoAlterarStatus} />
+      <AcoesStatus pedido={pedido} aoAtualizar={aoAtualizar} />
 
       <h2>Itens</h2>
       <TabelaItens pedido={pedido} />
 
       <h2>Pagamento</h2>
-      <SecaoPagamento pagamento={pagamento} reembolso={reembolso} />
+      <SecaoPagamento pedido={pedido} pagamento={pagamento} reembolso={reembolso} aoAtualizar={aoAtualizar} />
 
       <h2>Histórico de status</h2>
       <ListaHistorico historico={historico} />
@@ -145,42 +149,56 @@ function DetalhePedido({ dados, atualizando, aoAlterarStatus }: PropsDetalhe) {
   )
 }
 
-function AcoesStatus({ pedido, aoAlterar }: { pedido: Pedido; aoAlterar: () => void }) {
-  const { requisitarAutenticado } = useSessao()
+/**
+ * Envia uma ação do pedido e recarrega a tela depois, também num 409: outra
+ * pessoa pode ter mudado o pedido, e o que vale é o estado atual da API.
+ */
+function useAcaoNoPedido(aoAtualizar: () => void) {
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
-  const proximo = proximoStatus(pedido.status, pedido.tipoEntrega)
-  const cancelavel = podeCancelar(pedido.status)
-
-  if (proximo === null && !cancelavel) return null
-
-  async function mudarPara(status: StatusPedido) {
+  async function executar(acao: () => Promise<unknown>, mensagemPadrao: string) {
     setEnviando(true)
     setErro(null)
 
     try {
-      await alterarStatus(requisitarAutenticado, pedido.id, status)
+      await acao()
     } catch (falha) {
-      setErro(falha instanceof Error ? falha.message : 'Falha ao alterar o status.')
+      setErro(falha instanceof Error ? falha.message : mensagemPadrao)
     } finally {
       setEnviando(false)
     }
 
-    // Recarrega também depois de um 409: outra pessoa pode ter mudado o pedido.
-    aoAlterar()
+    aoAtualizar()
+  }
+
+  return { enviando, erro, executar }
+}
+
+function AcoesStatus({ pedido, aoAtualizar }: { pedido: Pedido; aoAtualizar: () => void }) {
+  const { requisitarAutenticado } = useSessao()
+  const { enviando, erro, executar } = useAcaoNoPedido(aoAtualizar)
+
+  const proximo = proximoStatus(pedido.status, pedido.tipoEntrega)
+  const cancelavel = podeCancelar(pedido.status)
+
+  // Mantém a seção quando há erro: um 409 pode deixar o pedido sem ações.
+  if (proximo === null && !cancelavel && erro === null) return null
+
+  function mudarPara(status: StatusPedido) {
+    void executar(() => alterarStatus(requisitarAutenticado, pedido.id, status), 'Falha ao alterar o status.')
   }
 
   function cancelar() {
     if (window.confirm(`Cancelar o pedido #${pedido.id}? Essa ação não pode ser desfeita.`)) {
-      void mudarPara(StatusPedido.Cancelado)
+      mudarPara(StatusPedido.Cancelado)
     }
   }
 
   return (
     <section className="acoes-status" aria-label="Andamento">
       {proximo !== null && (
-        <button type="button" disabled={enviando} onClick={() => void mudarPara(proximo)}>
+        <button type="button" disabled={enviando} onClick={() => mudarPara(proximo)}>
           Marcar como {NOME_STATUS[proximo].toLowerCase()}
         </button>
       )}
@@ -245,23 +263,111 @@ function TabelaItens({ pedido }: { pedido: Pedido }) {
   )
 }
 
-function SecaoPagamento({ pagamento, reembolso }: { pagamento: Pagamento | null; reembolso: Reembolso | null }) {
-  if (pagamento === null) return <p>Nenhum pagamento registrado.</p>
+interface PropsPagamento {
+  pedido: Pedido
+  pagamento: Pagamento | null
+  reembolso: Reembolso | null
+  aoAtualizar: () => void
+}
+
+function SecaoPagamento({ pedido, pagamento, reembolso, aoAtualizar }: PropsPagamento) {
+  const { requisitarAutenticado, estado } = useSessao()
+  const { enviando, erro, executar } = useAcaoNoPedido(aoAtualizar)
+  const ehAdmin = estado.situacao === 'autenticada' && estado.sessao.perfil === 'Admin'
+  const pendente = reembolsoPendente(pedido.status, pagamento, reembolso)
+
+  function pagar(formaPagamento: FormaPagamento) {
+    const confirmacao = `Registrar o pagamento de ${formatarMoeda(pedido.total)} em ${NOME_FORMA_PAGAMENTO[formaPagamento]}?`
+    if (!window.confirm(confirmacao)) return
+
+    void executar(
+      () => registrarPagamento(requisitarAutenticado, pedido.id, formaPagamento),
+      'Falha ao registrar o pagamento.',
+    )
+  }
+
+  function reembolsar() {
+    if (pagamento === null) return
+    const confirmacao = `Confirmar o reembolso de ${formatarMoeda(pagamento.valor)} do pedido #${pedido.id}?`
+    if (!window.confirm(confirmacao)) return
+
+    void executar(() => registrarReembolso(requisitarAutenticado, pedido.id), 'Falha ao registrar o reembolso.')
+  }
 
   return (
     <>
-      <p>
-        {NOME_FORMA_PAGAMENTO[pagamento.formaPagamento] ?? pagamento.formaPagamento} ·{' '}
-        {formatarMoeda(pagamento.valor)} · pago em {formatarDataHora(pagamento.dataPagamento)}
-        {pagamento.usuarioRegistroNome && ` · registrado por ${pagamento.usuarioRegistroNome}`}
-      </p>
+      {pagamento === null ? (
+        <p>Nenhum pagamento registrado.</p>
+      ) : (
+        <p>
+          {NOME_FORMA_PAGAMENTO[pagamento.formaPagamento] ?? pagamento.formaPagamento} ·{' '}
+          {formatarMoeda(pagamento.valor)} · pago em {formatarDataHora(pagamento.dataPagamento)}
+          {pagamento.usuarioRegistroNome && ` · registrado por ${pagamento.usuarioRegistroNome}`}
+        </p>
+      )}
+
       {reembolso && (
         <p>
           Reembolsado: {formatarMoeda(reembolso.valor)} em {formatarDataHora(reembolso.dataReembolso)}
           {reembolso.usuarioRegistroNome && ` · registrado por ${reembolso.usuarioRegistroNome}`}
         </p>
       )}
+
+      {podeRegistrarPagamento(pedido.status, pagamento) && (
+        <FormularioPagamento enviando={enviando} aoPagar={pagar} />
+      )}
+
+      {pendente && ehAdmin && (
+        <div className="acoes-status">
+          <button type="button" disabled={enviando} onClick={reembolsar}>
+            Confirmar reembolso
+          </button>
+        </div>
+      )}
+      {pendente && !ehAdmin && <p>Reembolso pendente: só um administrador pode confirmá-lo.</p>}
+
+      {erro && (
+        <p role="alert" className="erro">
+          {erro}
+        </p>
+      )}
     </>
+  )
+}
+
+const FORMAS_PAGAMENTO = Object.values(FormaPagamento)
+
+interface PropsFormularioPagamento {
+  enviando: boolean
+  aoPagar: (formaPagamento: FormaPagamento) => void
+}
+
+function FormularioPagamento({ enviando, aoPagar }: PropsFormularioPagamento) {
+  const [formaEscolhida, setFormaEscolhida] = useState('')
+
+  function enviar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    const formaPagamento = FORMAS_PAGAMENTO.find((forma) => String(forma) === formaEscolhida)
+    if (formaPagamento !== undefined) aoPagar(formaPagamento)
+  }
+
+  return (
+    <form className="acoes-status" onSubmit={enviar}>
+      <label className="campo">
+        Forma de pagamento
+        <select value={formaEscolhida} onChange={(evento) => setFormaEscolhida(evento.target.value)} required>
+          <option value="">Selecione</option>
+          {FORMAS_PAGAMENTO.map((forma) => (
+            <option key={forma} value={forma}>
+              {NOME_FORMA_PAGAMENTO[forma]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" disabled={enviando || formaEscolhida === ''}>
+        Registrar pagamento
+      </button>
+    </form>
   )
 }
 
