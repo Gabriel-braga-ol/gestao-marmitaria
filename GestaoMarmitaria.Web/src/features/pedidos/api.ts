@@ -1,4 +1,4 @@
-import type { ValorConsulta } from '../../compartilhado/http'
+import { ErroApi, type ValorConsulta } from '../../compartilhado/http'
 import type { ItensPaginados } from '../../compartilhado/paginacao'
 import type { RequisitarAutenticado } from '../autenticacao/requisicaoAutenticada'
 
@@ -64,4 +64,103 @@ export function listarPedidos(
   sinal?: AbortSignal,
 ): Promise<ItensPaginados<Pedido>> {
   return requisitarAutenticado<ItensPaginados<Pedido>>('/api/pedidos', { consulta, sinal })
+}
+
+export const NOME_FORMA_PAGAMENTO: Record<number, string> = {
+  1: 'Pix',
+  2: 'Dinheiro',
+  3: 'Cartão de crédito',
+  4: 'Cartão de débito',
+}
+
+export interface HistoricoStatus {
+  id: number
+  statusAnterior: StatusPedido
+  statusNovo: StatusPedido
+  usuarioId: number | null
+  usuarioNome: string | null
+  dataAlteracao: string
+}
+
+/** `usuarioRegistro*` e `dataRegistro` vêm nulos em registros anteriores à auditoria. */
+export interface Pagamento {
+  id: number
+  pedidoId: number
+  formaPagamento: number
+  valor: number
+  dataPagamento: string
+  usuarioRegistroId: number | null
+  usuarioRegistroNome: string | null
+  dataRegistro: string | null
+}
+
+export interface Reembolso {
+  id: number
+  pagamentoId: number
+  valor: number
+  dataReembolso: string
+  usuarioRegistroId: number | null
+  usuarioRegistroNome: string | null
+  dataRegistro: string | null
+}
+
+export function obterPedido(
+  requisitarAutenticado: RequisitarAutenticado,
+  id: string,
+  sinal?: AbortSignal,
+): Promise<Pedido> {
+  return requisitarAutenticado<Pedido>(`/api/pedidos/${encodeURIComponent(id)}`, { sinal })
+}
+
+export function obterHistorico(
+  requisitarAutenticado: RequisitarAutenticado,
+  id: string,
+  sinal?: AbortSignal,
+): Promise<HistoricoStatus[]> {
+  return requisitarAutenticado<HistoricoStatus[]>(
+    `/api/pedidos/${encodeURIComponent(id)}/historico`,
+    { sinal },
+  )
+}
+
+export function obterPagamento(
+  requisitarAutenticado: RequisitarAutenticado,
+  id: string,
+  sinal?: AbortSignal,
+): Promise<Pagamento | null> {
+  return nuloSeNaoEncontrado(
+    requisitarAutenticado<Pagamento>(`/api/pedidos/${encodeURIComponent(id)}/pagamento`, { sinal }),
+  )
+}
+
+export function obterReembolso(
+  requisitarAutenticado: RequisitarAutenticado,
+  id: string,
+  sinal?: AbortSignal,
+): Promise<Reembolso | null> {
+  return nuloSeNaoEncontrado(
+    requisitarAutenticado<Reembolso>(`/api/pedidos/${encodeURIComponent(id)}/reembolso`, { sinal }),
+  )
+}
+
+export function alterarStatus(
+  requisitarAutenticado: RequisitarAutenticado,
+  id: number,
+  status: StatusPedido,
+): Promise<void> {
+  return requisitarAutenticado<void>(`/api/pedidos/${id}/status`, {
+    metodo: 'PATCH',
+    corpo: { status },
+  })
+}
+
+// Pagamento e reembolso respondem 404 quando ainda não existem: para a tela,
+// isso é ausência, não erro.
+async function nuloSeNaoEncontrado<T>(requisicao: Promise<T>): Promise<T | null> {
+  try {
+    return await requisicao
+  } catch (erro) {
+    if (erro instanceof ErroApi && erro.detalhe.tipo === 'naoEncontrado') return null
+    throw erro
+  }
 }
