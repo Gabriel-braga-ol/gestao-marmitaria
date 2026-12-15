@@ -3,11 +3,12 @@
 [![CI](https://github.com/Gabriel-braga-ol/gestao-marmitaria/actions/workflows/ci.yml/badge.svg)](https://github.com/Gabriel-braga-ol/gestao-marmitaria/actions/workflows/ci.yml)
 
 API REST para organizar produtos, cardápio diário, clientes, pedidos, pagamentos e reembolsos de uma marmitaria, da criação à entrega ou retirada.
-Projeto de portfólio em desenvolvimento incremental. Backend funcional com autenticação JWT e perfis (Admin e Funcionário); frontend ainda não implementado.
+Projeto de portfólio em desenvolvimento incremental. Backend funcional com autenticação JWT e perfis (Admin e Funcionário); frontend React/TypeScript em início de desenvolvimento (`GestaoMarmitaria.Web/`).
 
 ## Tecnologias
 
 C# · .NET 10 · ASP.NET Core Web API · EF Core 10 · Npgsql · PostgreSQL 18 · JWT Bearer · `PasswordHasher` (Identity) · xUnit · Git.
+Frontend: React · TypeScript · Vite · oxlint (Node.js 24).
 Apoio: Visual Studio, pgAdmin e requisições em arquivo `.http`.
 
 ## Funcionalidades
@@ -49,6 +50,21 @@ dotnet run --launch-profile http
 - Em **Development** a API sobe em HTTP e não redireciona (o `307` fazia o cliente descartar o `Authorization`, resultando em `401`). Fora de Development, `UseHsts` e `UseHttpsRedirection` são ativados. `AllowedHosts` no `appsettings.json` é `localhost;127.0.0.1` e deve ser configurado para o domínio real no deploy; em Development, `appsettings.Development.json` mantém `AllowedHosts: "*"`.
 - Como `registrar` exige Admin, o primeiro Admin é criado pelo seed `AdminInicial` (User Secrets), executado na subida somente quando ainda não existe nenhum usuário Admin. O seed não sobrescreve usuário existente; se o e-mail já estiver cadastrado, ele apenas registra um aviso.
 - Fluxo inicial: login, cliente, produtos ativos (`tipo` 1 = Marmita, 2 = Bebida) e, para vender marmita, inclusão no cardápio de hoje. Bebidas ativas dispensam o cardápio.
+
+### Frontend
+
+Com a API rodando, em outro terminal:
+
+```bash
+cd GestaoMarmitaria.Web
+npm install
+npm run dev     # http://localhost:5173
+```
+
+- A porta 5173 é fixa (`strictPort`): é a origem liberada no CORS de Development. Se estiver ocupada, o Vite falha em vez de subir em outra porta recusada pela API.
+- A URL da API vem de `VITE_API_URL` (`GestaoMarmitaria.Web/.env.development` aponta para `http://localhost:5149`). No deploy, defina a variável no build.
+- Por enquanto a tela só verifica a conexão: chama `GET /api/status` sem token e mostra "API acessível e CORS liberado" ao conseguir ler o `401`. Um bloqueio de CORS ou a API fora do ar aparece como "não foi possível acessar a API".
+- `npm run lint` (oxlint) e `npm run build` (TypeScript + Vite) rodam também na CI.
 
 ### HTTPS, hosts e CORS no deploy
 
@@ -197,9 +213,9 @@ Antes de um deploy: runtime .NET 10 na versão 10.0.16 ou superior (CVE-2026-128
 dotnet test GestaoMarmitaria.slnx
 ```
 
-- **Automatizados:** 215 testes aprovados em 13/12/2026 — 114 unitários (28 de transição e cancelamento de status + 23 de falhas de banco, JWT e seed + 1 do `40001` envolvido + 5 de rate limiting + 4 de política de senha no seed + 5 de normalização de e-mail + 11 de limites de expiração do access/refresh + 3 de emissão do token + 4 do refresh token + 13 da configuração de limpeza + 2 do fuso de Brasília + 9 da configuração de CORS + 6 da repetição em conflito de serialização) e 101 de integração HTTP/PostgreSQL. Build com 0 avisos.
+- **Automatizados:** 231 testes aprovados em 15/12/2026 — 130 unitários (8 da regra de reembolso pendente + 8 do recorte de período em Brasília + 28 de transição e cancelamento de status + 23 de falhas de banco, JWT e seed + 1 do `40001` envolvido + 5 de rate limiting + 4 de política de senha no seed + 5 de normalização de e-mail + 11 de limites de expiração do access/refresh + 3 de emissão do token + 4 do refresh token + 13 da configuração de limpeza + 2 do fuso de Brasília + 9 da configuração de CORS + 6 da repetição em conflito de serialização) e 101 de integração HTTP/PostgreSQL. Build com 0 avisos.
 - **Integração:** usa `WebApplicationFactory<Program>` e PostgreSQL local. A fixture lê `ConnectionStrings:DefaultConnection` dos User Secrets (ou de variável de ambiente), cria um banco `gm_test_*` com as migrations, injeta a chave JWT e o `AdminInicial` de teste por variáveis de ambiente e apaga o banco ao final. O usuário do PostgreSQL precisa de permissão `CREATEDB`. Cobre `401`/`403`, login/registro, renovação/rotação/revogação de sessão, limpeza de refresh tokens, filtros e datas, dados históricos, pagamento, reembolso, relatório financeiro, cardápio, exclusões, concorrência, auditoria, paginação, HTTPS/hosts e CORS (preflight, origem não permitida, `401` e `429` com cabeçalhos). Para rodar só a integração: `dotnet test GestaoMarmitaria.slnx --filter "FullyQualifiedName~IntegrationTests"`.
-- **CI:** `.github/workflows/ci.yml` roda em push/PR para `main` e manualmente (`workflow_dispatch`): .NET 10, PostgreSQL 17 como serviço, `restore`, `build` e `test` com a connection string em variável de ambiente (sem User Secrets). A fixture cria e apaga o banco `gm_test_*` pelas migrations. Primeira execução em `004e55d`: [run 43135629329](https://github.com/Gabriel-braga-ol/gestao-marmitaria/actions/runs/43135629329); a suíte com refresh token passou no [run 43139053401](https://github.com/Gabriel-braga-ol/gestao-marmitaria/actions/runs/43139053401) (`b3fbfd7`), com 169 testes.
+- **CI:** `.github/workflows/ci.yml` roda em push/PR para `main` e manualmente (`workflow_dispatch`). O job `Build e testes` (exigido pelo ruleset) usa .NET 10, PostgreSQL 17 como serviço, `restore`, `build` e `test` com a connection string em variável de ambiente (sem User Secrets). A fixture cria e apaga o banco `gm_test_*` pelas migrations. Primeira execução em `004e55d`: [run 43135629329](https://github.com/Gabriel-braga-ol/gestao-marmitaria/actions/runs/43135629329); a suíte com refresh token passou no [run 43139053401](https://github.com/Gabriel-braga-ol/gestao-marmitaria/actions/runs/43139053401) (`b3fbfd7`), com 169 testes. O job `Frontend` roda `npm ci`, `npm run lint` e `npm run build` em `GestaoMarmitaria.Web/` com Node.js 24.
 - **Manuais (`.http`):** perfis (Admin, Funcionário e sem token), permissões (`401`/`403`), criação e consulta de pedido, clientes, produtos, cardápio, disponibilidade, histórico de status, renovação, logout, revogação de sessão, reembolso e relatório financeiro (período válido, invertido e `dataFinal=9999-12-31`). Em 07/11 o arquivo foi reduzido: só mantém requisições com `Authorization`, o `login`/`renovar` e os testes intencionais de `401`.
 - **Validação em PostgreSQL (11/11):** banco separado `gestao_marmitaria_val_20261111a`. Seed criou o Admin e o login retornou `200`; reinício não duplicou o Admin. Confirmados `409` na troca de `tipo` e na exclusão de produto vinculado só ao cardápio, cancelamento por Funcionário (`204`, status `6`) e concorrência: pagamentos duplicados (`201`+`409`), status duplicados (`204`+`409`), pagamento × cancelamento (`201`+`204` ou `204`+`409`), pedido × disponibilidade (`201`+`204`) e 5 pedidos simultâneos (5×`201`). O `40001` apareceu nos testes automatizados e revelou o `500` corrigido em `FalhasBanco`.
 - **Não verificados:** carga alta, clientes reais após o token expirar, rotação/revogação em clientes reais e deploy; o `.http` não foi executado nos clientes HTTP.
@@ -209,9 +225,10 @@ dotnet test GestaoMarmitaria.slnx
 - `GestaoMarmitaria.Api/Features/`: um diretório por assunto (`Autenticacao`, `Clientes`, `Produtos`, `Cardapio`, `Pedidos`, `Pagamentos`), com controller, serviço e DTOs; `Compartilhado/` guarda `PaginacaoDto`, o helper `Paginacao` e o envelope `ItensPaginadosRespostaDto<T>`, e `Pedidos/Regras/` a transição de status. Os serviços devolvem resultados tipados e os controllers fazem só o mapeamento HTTP.
 - `GestaoMarmitaria.Api/Infra/`: `Data/` (contexto, `FalhasBanco`, `IndicesUnicos` e `ExecucaoTransacional`), `Data/Configuracoes/` (mapeamento `IEntityTypeConfiguration<T>` por entidade), `Configurations/` (settings e `PoliticaSenha`), `Regras/` (normalização de e-mail e telefone e `FusoBrasilia`), `Seguranca/` (`Papeis`, `Politicas`, extensão de `ClaimsPrincipal`, `RateLimitingExtensions` e `CorsExtensions`) e `Services/` (tokens, limpeza e seed). `Models/` e `Enums/` permanecem na raiz, com namespace estável para o EF.
 - `GestaoMarmitaria.Api/Migrations/`: evolução do banco.
-- `GestaoMarmitaria.Tests/`: testes unitários e de integração (`IntegrationTests/`). `docs/PROGRESSO.md`: estado atual e ponto de retomada. `.github/dependabot.yml`: atualizações semanais de NuGet e das actions do CI. `.github/workflows/ci.yml`: build e testes com PostgreSQL no GitHub Actions.
+- `GestaoMarmitaria.Web/`: frontend React/TypeScript (Vite); `src/compartilhado/` guarda a configuração da URL da API e a verificação de conexão.
+- `GestaoMarmitaria.Tests/`: testes unitários e de integração (`IntegrationTests/`). `docs/PROGRESSO.md`: estado atual e ponto de retomada. `.github/dependabot.yml`: atualizações semanais de NuGet, npm do frontend e das actions do CI (majors de NuGet e npm exigem decisão explícita). `.github/workflows/ci.yml`: build e testes com PostgreSQL no GitHub Actions.
 
 ## Próximos passos
 
-- Frontend React/TypeScript, relatórios, Swagger UI e deploy.
+- Frontend: cliente HTTP com token e erros, login e sessão, renovação automática, listagem e detalhe de pedidos. Depois, Swagger UI e deploy.
 - Avaliar revogação imediata do access token após logout (hoje vale até o `exp`) e rate limiting distribuído se houver mais de uma instância.

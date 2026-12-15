@@ -21,6 +21,22 @@ updates:
         update-types:
           - "version-update:semver-major"
 
+  - package-ecosystem: "npm"
+    directory: "/GestaoMarmitaria.Web"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      frontend:
+        patterns:
+          - "*"
+    ignore:
+      # Majors (React, Vite, TypeScript) exigem decisão explícita, como no NuGet.
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
