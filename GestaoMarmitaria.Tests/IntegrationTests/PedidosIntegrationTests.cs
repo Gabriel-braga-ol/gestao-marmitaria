@@ -153,6 +153,44 @@ public class PedidosIntegrationTests : IntegracaoTesteBase
     }
 
     [Fact]
+    public async Task Pedido_traz_o_nome_do_cliente_na_criacao_consulta_e_listagem()
+    {
+        var produto = await CriarProdutoAsync();
+        await AdicionarAoCardapioAsync(produto.Id);
+        var cliente = await CriarClienteAsync();
+
+        var criado = await CriarPedidoAsync(cliente.Id, TipoEntrega.Retirada, null, (produto.Id, 1));
+        var consultado = await ConsultarPedidoAsync(criado.Id);
+        var listados = await ConsultarPedidosAsync($"clienteId={cliente.Id}");
+
+        Assert.Equal(cliente.Nome, criado.NomeCliente);
+        Assert.Equal(cliente.Nome, consultado.NomeCliente);
+        Assert.Equal(cliente.Nome, Assert.Single(listados.Itens).NomeCliente);
+    }
+
+    [Fact]
+    public async Task Nome_do_cliente_no_pedido_acompanha_o_cadastro_atual()
+    {
+        var produto = await CriarProdutoAsync();
+        await AdicionarAoCardapioAsync(produto.Id);
+        var cliente = await CriarClienteAsync();
+        var pedido = await CriarPedidoAsync(cliente.Id, TipoEntrega.Retirada, null, (produto.Id, 1));
+
+        var alteracao = await EnviarAsync(HttpMethod.Put, $"/api/clientes/{cliente.Id}", new
+        {
+            nome = "Cliente Renomeado",
+            telefone = "(21) 99999-0000",
+            endereco = "Rua de Teste, 100"
+        }, await TokenAdminAsync());
+
+        Assert.Equal(HttpStatusCode.NoContent, alteracao.StatusCode);
+
+        var consultado = await ConsultarPedidoAsync(pedido.Id);
+
+        Assert.Equal("Cliente Renomeado", consultado.NomeCliente);
+    }
+
+    [Fact]
     public async Task Pedido_sem_itens_retorna_400()
     {
         var cliente = await CriarClienteAsync();

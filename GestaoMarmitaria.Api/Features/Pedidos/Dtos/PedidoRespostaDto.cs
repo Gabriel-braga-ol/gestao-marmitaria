@@ -7,6 +7,7 @@ namespace GestaoMarmitaria.Api.Features.Pedidos
     {
         public int Id { get; init; }
         public int ClienteId { get; init; }
+        public required string NomeCliente { get; init; }
         public DateTime DataCriacao { get; init; }
         public TipoEntrega TipoEntrega { get; init; }
         public string? EnderecoEntrega { get; init; }
