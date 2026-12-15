@@ -19,7 +19,8 @@ dotnet ef database update --project GestaoMarmitaria.Api
 dotnet user-secrets set "Jwt:ChaveSecreta" "[CHAVE]" --project GestaoMarmitaria.Api
 
 cd GestaoMarmitaria.Web && npm install && npm run dev       # http://localhost:5173 (porta fixa do CORS)
-npm run lint && npm run build                                 # em GestaoMarmitaria.Web
+npm run lint && npm test                                      # em GestaoMarmitaria.Web
+VITE_API_URL=http://localhost:5149 npm run build              # o build exige a variável
 ```
 
 Conexão (`ConnectionStrings:DefaultConnection`) e `Jwt:ChaveSecreta` ficam em User Secrets; use o ambiente Development.
@@ -38,7 +39,7 @@ Conexão (`ConnectionStrings:DefaultConnection`) e `Jwt:ChaveSecreta` ficam em U
 - Paginação de listagens usa `Paginacao.BuscarPaginaAsync` e o envelope `ItensPaginadosRespostaDto<T>.Criar`, mantendo o mesmo formato e a página excedente vazia.
 - O mapeamento do EF fica em `Infra/Data/Configuracoes/` com `IEntityTypeConfiguration<T>`; `AppDbContext.OnModelCreating` só aplica as configurações.
 - Respostas usam DTOs próprios (não exponha entidade nem navegação). Normalize telefone só com `NormalizacaoTelefone` (dígitos), como e-mail usa `NormalizacaoEmail`.
-- Frontend: nomes em português, código por assunto (`src/features/<assunto>/`, compartilhados em `src/compartilhado/`); a URL da API vem só de `VITE_API_URL`. O backend continua sendo a fonte das regras: o frontend não recalcula valores nem decide permissões além de esconder botões.
+- Frontend: nomes em português, código por assunto (`src/features/<assunto>/`, compartilhados em `src/compartilhado/`); a URL da API vem só de `VITE_API_URL`; chamadas passam por `requisitar` (`src/compartilhado/http.ts`), que lança `ErroApi` com `message` para o usuário e `detalhe.tipo` para decidir a reação. O backend continua sendo a fonte das regras: o frontend não recalcula valores nem decide permissões além de esconder botões.
 - Commits em pt-BR, seguindo a skill `conventional-commit-review` para tipo, escopo e tamanho da mensagem.
 - A `main` é protegida por ruleset: exige o check `Build e testes` e PR. Trabalhe em branch e abra PR; push direto na `main` é recusado.
 
