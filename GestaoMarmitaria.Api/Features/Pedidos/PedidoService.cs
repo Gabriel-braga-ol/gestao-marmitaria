@@ -36,7 +36,7 @@ public interface IPedidoService
 }
 
 public sealed record PedidoPaginadoResultado(
-    PedidosPaginadosRespostaDto? Resposta,
+    ItensPaginadosRespostaDto<PedidoRespostaDto>? Resposta,
     string? Erro);
 
 public enum SituacaoCriacaoPedido
@@ -104,15 +104,12 @@ public sealed class PedidoService : IPedidoService
             totalRegistros,
             cancellationToken);
 
-        return new PedidoPaginadoResultado(
-            new PedidosPaginadosRespostaDto
-            {
-                Itens = pedidos.Select(MapearPedidoParaResposta).ToList(),
-                Pagina = filtros.Pagina,
-                TamanhoPagina = filtros.TamanhoPagina,
-                TotalRegistros = totalRegistros
-            },
-            null);
+        var resposta = ItensPaginadosRespostaDto<PedidoRespostaDto>.Criar(
+            pedidos.Select(MapearPedidoParaResposta).ToList(),
+            filtros,
+            totalRegistros);
+
+        return new PedidoPaginadoResultado(resposta, null);
     }
 
     public async Task<PedidoRespostaDto?> ObterPorIdAsync(
