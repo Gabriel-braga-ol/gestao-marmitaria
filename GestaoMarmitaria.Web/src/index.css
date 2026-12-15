@@ -141,3 +141,27 @@ tfoot th {
 .historico {
   padding-left: 1.25rem;
 }
+
+.titulo-com-acao {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+fieldset.campo {
+  border: none;
+  padding: 0;
+}
+
+.campo textarea {
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+}
+
+input.quantidade {
+  font: inherit;
+  width: 5rem;
+  padding: 0.2rem 0.4rem;
+  text-align: right;
+}

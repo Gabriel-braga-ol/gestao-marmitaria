@@ -164,3 +164,19 @@ async function nuloSeNaoEncontrado<T>(requisicao: Promise<T>): Promise<T | null>
     throw erro
   }
 }
+
+export interface CorpoNovoPedido {
+  clienteId: number
+  tipoEntrega: TipoEntrega
+  enderecoEntrega: string | null
+  observacoes: string | null
+  itens: { produtoId: number; quantidade: number }[]
+}
+
+/** Cria o pedido; preços, nomes e taxa são definidos pela API e voltam na resposta. */
+export function criarPedido(
+  requisitarAutenticado: RequisitarAutenticado,
+  corpo: CorpoNovoPedido,
+): Promise<Pedido> {
+  return requisitarAutenticado<Pedido>('/api/pedidos', { metodo: 'POST', corpo })
+}
