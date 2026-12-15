@@ -102,7 +102,7 @@ public sealed class CardapioService : ICardapioService
 
         return new CriacaoItemCardapioResultado(
             SituacaoCriacaoItemCardapio.Criado,
-            MapearItemParaResposta(item, produtoValido));
+            ItemCardapioRespostaDto.Criar(item, produtoValido));
     }
 
     public async Task<AlteracaoDisponibilidadeResultado> AtualizarDisponibilidadeAsync(
@@ -188,20 +188,5 @@ public sealed class CardapioService : ICardapioService
         return _context.SalvarRespeitandoIndiceUnicoAsync(
             IndicesUnicos.ItemCardapioPorDataEProduto,
             cancellationToken);
-    }
-
-    private static ItemCardapioRespostaDto MapearItemParaResposta(
-        ItemCardapio item,
-        Produto produto)
-    {
-        return new ItemCardapioRespostaDto
-        {
-            Id = item.Id,
-            Data = item.Data,
-            ProdutoId = item.ProdutoId,
-            NomeProduto = produto.Nome,
-            Preco = produto.Preco,
-            Disponivel = item.Disponivel
-        };
     }
 }

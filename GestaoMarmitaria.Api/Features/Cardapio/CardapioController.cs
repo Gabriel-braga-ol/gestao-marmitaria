@@ -32,15 +32,7 @@ namespace GestaoMarmitaria.Api.Features.Cardapio
             var resposta = await _context.ItensCardapio
                 .AsNoTracking()
                 .Where(i => i.Id == id)
-                .Select(i => new ItemCardapioRespostaDto
-                {
-                    Id = i.Id,
-                    Data = i.Data,
-                    ProdutoId = i.ProdutoId,
-                    NomeProduto = i.Produto.Nome,
-                    Preco = i.Produto.Preco,
-                    Disponivel = i.Disponivel
-                })
+                .Select(i => ItemCardapioRespostaDto.Criar(i, i.Produto))
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (resposta is null) return NotFound();
@@ -81,15 +73,7 @@ namespace GestaoMarmitaria.Api.Features.Cardapio
                 .Where(i => i.Data == dataCardapio!.Value)
                 .OrderBy(i => i.Produto.Nome)
                 .ThenBy(i => i.Id)
-                .Select(i => new ItemCardapioRespostaDto
-                {
-                    Id = i.Id,
-                    Data = i.Data,
-                    ProdutoId = i.ProdutoId,
-                    NomeProduto = i.Produto.Nome,
-                    Preco = i.Produto.Preco,
-                    Disponivel = i.Disponivel
-                })
+                .Select(i => ItemCardapioRespostaDto.Criar(i, i.Produto))
                 .ToListAsync(cancellationToken);
 
             return Ok(itens);
