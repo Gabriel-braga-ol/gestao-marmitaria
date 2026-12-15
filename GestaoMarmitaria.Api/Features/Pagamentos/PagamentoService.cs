@@ -300,54 +300,26 @@ public sealed class PagamentoService : IPagamentoService
             .AnyAsync(r => r.PagamentoId == pagamentoId, cancellationToken);
     }
 
-    /// <summary>
-    /// Grava e trata a violação do índice único: dois requests simultâneos podem
-    /// passar pela pré-checagem e só o banco impede o pagamento duplicado.
-    /// </summary>
-    private async Task<bool> GravarPagamentoAsync(
+    private Task<bool> GravarPagamentoAsync(
         Pagamento pagamento,
         CancellationToken cancellationToken)
     {
         _context.Pagamentos.Add(pagamento);
 
-        try
-        {
-            await _context.SaveChangesAsync(cancellationToken);
-
-            return true;
-        }
-        catch (DbUpdateException ex) when (
-            FalhasBanco.EhViolacaoDeIndiceUnico(
-                ex,
-                IndicesUnicos.PagamentoPorPedido))
-        {
-            return false;
-        }
+        return _context.SalvarRespeitandoIndiceUnicoAsync(
+            IndicesUnicos.PagamentoPorPedido,
+            cancellationToken);
     }
 
-    /// <summary>
-    /// Mesma proteção do pagamento: a checagem prévia responde rápido, mas a
-    /// corrida entre requests é decidida pelo índice único.
-    /// </summary>
-    private async Task<bool> GravarReembolsoAsync(
+    private Task<bool> GravarReembolsoAsync(
         Reembolso reembolso,
         CancellationToken cancellationToken)
     {
         _context.Reembolsos.Add(reembolso);
 
-        try
-        {
-            await _context.SaveChangesAsync(cancellationToken);
-
-            return true;
-        }
-        catch (DbUpdateException ex) when (
-            FalhasBanco.EhViolacaoDeIndiceUnico(
-                ex,
-                IndicesUnicos.ReembolsoPorPagamento))
-        {
-            return false;
-        }
+        return _context.SalvarRespeitandoIndiceUnicoAsync(
+            IndicesUnicos.ReembolsoPorPagamento,
+            cancellationToken);
     }
 
     private async Task<PagamentoRespostaDto> MapearPagamentoCriadoAsync(

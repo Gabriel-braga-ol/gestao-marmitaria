@@ -143,27 +143,15 @@ public sealed class SessaoService : ISessaoService
             "Usuário registrado com sucesso.");
     }
 
-    /// <summary>
-    /// A checagem prévia responde rápido, mas dois cadastros simultâneos com o
-    /// mesmo e-mail podem passar por ela: só o índice único decide a corrida.
-    /// </summary>
-    private async Task<bool> GravarUsuarioAsync(
+    private Task<bool> GravarUsuarioAsync(
         Usuario usuario,
         CancellationToken cancellationToken)
     {
         _context.Usuarios.Add(usuario);
 
-        try
-        {
-            await _context.SaveChangesAsync(cancellationToken);
-
-            return true;
-        }
-        catch (DbUpdateException ex) when (
-            FalhasBanco.EhViolacaoDeIndiceUnico(ex, IndicesUnicos.UsuarioPorEmail))
-        {
-            return false;
-        }
+        return _context.SalvarRespeitandoIndiceUnicoAsync(
+            IndicesUnicos.UsuarioPorEmail,
+            cancellationToken);
     }
 
     private static RegistroUsuarioResultado EmailJaCadastrado()

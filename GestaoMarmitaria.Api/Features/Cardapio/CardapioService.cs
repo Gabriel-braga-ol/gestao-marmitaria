@@ -179,29 +179,15 @@ public sealed class CardapioService : ICardapioService
                 cancellationToken);
     }
 
-    /// <summary>
-    /// Grava o item tratando a corrida entre requests: a checagem prévia responde
-    /// rápido, mas só o índice único garante que dois pedidos simultâneos não dupliquem.
-    /// </summary>
-    private async Task<bool> GravarItemAsync(
+    private Task<bool> GravarItemAsync(
         ItemCardapio item,
         CancellationToken cancellationToken)
     {
         _context.ItensCardapio.Add(item);
 
-        try
-        {
-            await _context.SaveChangesAsync(cancellationToken);
-
-            return true;
-        }
-        catch (DbUpdateException ex) when (
-            FalhasBanco.EhViolacaoDeIndiceUnico(
-                ex,
-                IndicesUnicos.ItemCardapioPorDataEProduto))
-        {
-            return false;
-        }
+        return _context.SalvarRespeitandoIndiceUnicoAsync(
+            IndicesUnicos.ItemCardapioPorDataEProduto,
+            cancellationToken);
     }
 
     private static ItemCardapioRespostaDto MapearItemParaResposta(
