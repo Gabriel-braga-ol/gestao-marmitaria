@@ -91,7 +91,7 @@ public sealed class PedidoService : IPedidoService
         }
 
         var consulta = AplicarFiltros(
-            _context.Pedidos.AsNoTracking().Include(p => p.Itens),
+            _context.Pedidos.AsNoTracking().Include(p => p.Itens).Include(p => p.Cliente),
             filtros);
 
         var totalRegistros = await consulta.CountAsync(cancellationToken);
@@ -105,7 +105,7 @@ public sealed class PedidoService : IPedidoService
             cancellationToken);
 
         var resposta = ItensPaginadosRespostaDto<PedidoRespostaDto>.Criar(
-            pedidos.Select(MapearPedidoParaResposta).ToList(),
+            pedidos.Select(p => MapearPedidoParaResposta(p, p.Cliente.Nome)).ToList(),
             filtros,
             totalRegistros);
 
@@ -119,9 +119,10 @@ public sealed class PedidoService : IPedidoService
         var pedido = await _context.Pedidos
             .AsNoTracking()
             .Include(p => p.Itens)
+            .Include(p => p.Cliente)
             .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
 
-        return pedido is null ? null : MapearPedidoParaResposta(pedido);
+        return pedido is null ? null : MapearPedidoParaResposta(pedido, pedido.Cliente.Nome);
     }
 
     public async Task<IReadOnlyList<HistoricoStatusPedidoRespostaDto>?> ObterHistoricoAsync(
@@ -159,7 +160,9 @@ public sealed class PedidoService : IPedidoService
             _context,
             async transacao =>
             {
-                if (!await ClienteExisteAsync(dto.ClienteId, cancellationToken))
+                var nomeCliente = await ObterNomeClienteAsync(dto.ClienteId, cancellationToken);
+
+                if (nomeCliente is null)
                 {
                     return new CriacaoPedidoResultado(
                         SituacaoCriacaoPedido.Validacao,
@@ -189,7 +192,7 @@ public sealed class PedidoService : IPedidoService
 
                 return new CriacaoPedidoResultado(
                     SituacaoCriacaoPedido.Criado,
-                    MapearPedidoParaResposta(pedido));
+                    MapearPedidoParaResposta(pedido, nomeCliente));
             },
             () => new CriacaoPedidoResultado(
                 SituacaoCriacaoPedido.ConflitoConcorrencia,
@@ -296,11 +299,14 @@ public sealed class PedidoService : IPedidoService
         return consulta;
     }
 
-    private Task<bool> ClienteExisteAsync(
+    private Task<string?> ObterNomeClienteAsync(
         int clienteId,
         CancellationToken cancellationToken)
     {
-        return _context.Clientes.AnyAsync(c => c.Id == clienteId, cancellationToken);
+        return _context.Clientes
+            .Where(c => c.Id == clienteId)
+            .Select(c => (string?)c.Nome)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     private sealed record ValidacaoProdutosPedido(
@@ -421,12 +427,15 @@ public sealed class PedidoService : IPedidoService
         };
     }
 
-    private static PedidoRespostaDto MapearPedidoParaResposta(Pedido pedido)
+    // O nome do cliente é o atual, e não uma cópia histórica como o nome dos itens:
+    // renomear o cliente atualiza também os pedidos antigos.
+    private static PedidoRespostaDto MapearPedidoParaResposta(Pedido pedido, string nomeCliente)
     {
         return new PedidoRespostaDto
         {
             Id = pedido.Id,
             ClienteId = pedido.ClienteId,
+            NomeCliente = nomeCliente,
             DataCriacao = pedido.DataCriacao,
             TipoEntrega = pedido.TipoEntrega,
             EnderecoEntrega = pedido.EnderecoEntrega,
