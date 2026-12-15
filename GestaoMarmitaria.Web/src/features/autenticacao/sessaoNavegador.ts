@@ -11,3 +11,15 @@ export const renovarSessao = criarRenovadorSessao({
   armazenamento: armazenamentoSessao,
   executarComTrava: executarComTravaDoNavegador,
 })
+
+let tokenDaAba: string | null = null
+
+// O access token fica só na memória da aba, nunca no localStorage. Fica fora do
+// estado do React porque as chamadas em andamento precisam ver o token renovado
+// na hora, sem esperar uma nova renderização.
+export const tokenEmMemoria = {
+  ler: (): string | null => tokenDaAba,
+  gravar: (token: string | null): void => {
+    tokenDaAba = token
+  },
+}
