@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { useSessao } from '../autenticacao/sessaoContexto'
 
-const NOME_PERFIL = { Admin: 'Administrador', Funcionario: 'Funcionário' } as const
-
 export function InicioPage() {
-  const { estado, sair, requisitarAutenticado } = useSessao()
+  const { requisitarAutenticado } = useSessao()
   const [statusApi, setStatusApi] = useState('Verificando a API...')
 
   useEffect(() => {
@@ -21,20 +20,13 @@ export function InicioPage() {
     return () => controle.abort()
   }, [requisitarAutenticado])
 
-  if (estado.situacao !== 'autenticada') return null
-
-  const { email, perfil } = estado.sessao
-
   return (
     <main>
-      <h1>Gestão Marmitaria</h1>
-      <p>
-        Conectado como <strong>{email}</strong> ({NOME_PERFIL[perfil] ?? perfil}).
-      </p>
+      <h1>Início</h1>
       <p role="status">{statusApi}</p>
-      <button type="button" onClick={() => void sair()}>
-        Sair
-      </button>
+      <p>
+        <Link to="/pedidos">Ver pedidos</Link>
+      </p>
     </main>
   )
 }

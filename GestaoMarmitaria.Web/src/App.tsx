@@ -3,6 +3,8 @@ import { LoginPage } from './features/autenticacao/LoginPage'
 import { RotaProtegida } from './features/autenticacao/RotaProtegida'
 import { SessaoProvider } from './features/autenticacao/SessaoProvider'
 import { InicioPage } from './features/inicio/InicioPage'
+import { LayoutAutenticado } from './features/layout/LayoutAutenticado'
+import { PedidosPage } from './features/pedidos/PedidosPage'
 
 function App() {
   return (
@@ -11,7 +13,10 @@ function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route element={<RotaProtegida />}>
-            <Route path="/" element={<InicioPage />} />
+            <Route element={<LayoutAutenticado />}>
+              <Route path="/" element={<InicioPage />} />
+              <Route path="/pedidos" element={<PedidosPage />} />
+            </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
