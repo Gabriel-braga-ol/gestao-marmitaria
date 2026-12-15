@@ -94,5 +94,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Testar
+        run: npm test
+
+      # O build exige VITE_API_URL; aqui ele só verifica a compilação.
       - name: Compilar
         run: npm run build
+        env:
+          VITE_API_URL: http://localhost:5149

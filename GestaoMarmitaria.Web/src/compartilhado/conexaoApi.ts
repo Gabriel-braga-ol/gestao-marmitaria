@@ -1,4 +1,4 @@
-import { URL_API } from './config'
+import { ErroApi, requisitar } from './http'
 
 export type SituacaoConexao =
   | { tipo: 'online' }
@@ -9,20 +9,21 @@ export type SituacaoConexao =
 /**
  * Chama GET /api/status sem token. Como a rota é protegida, o 401 é o esperado:
  * se o navegador consegue ler esse status, a API respondeu e o CORS liberou a
- * origem. Um bloqueio de CORS (ou a API fora do ar) faz o fetch lançar erro,
- * sem expor o status.
+ * origem. Um bloqueio de CORS (ou a API fora do ar) chega como `semConexao`.
  */
 export async function verificarConexaoApi(sinal?: AbortSignal): Promise<SituacaoConexao> {
   try {
-    const resposta = await fetch(`${URL_API}/api/status`, { signal: sinal })
+    await requisitar('/api/status', { sinal })
 
-    if (resposta.ok) return { tipo: 'online' }
-    if (resposta.status === 401) return { tipo: 'exigeLogin' }
-
-    return { tipo: 'respostaInesperada', status: resposta.status }
+    return { tipo: 'online' }
   } catch (erro) {
-    if (erro instanceof DOMException && erro.name === 'AbortError') throw erro
+    if (!(erro instanceof ErroApi)) throw erro
 
-    return { tipo: 'inacessivel' }
+    const { detalhe } = erro
+
+    if (detalhe.tipo === 'naoAutenticado') return { tipo: 'exigeLogin' }
+    if (detalhe.tipo === 'semConexao') return { tipo: 'inacessivel' }
+
+    return { tipo: 'respostaInesperada', status: detalhe.status }
   }
 }
