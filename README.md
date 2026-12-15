@@ -8,7 +8,7 @@ Projeto de portfólio em desenvolvimento incremental. Backend funcional com aute
 ## Tecnologias
 
 C# · .NET 10 · ASP.NET Core Web API · EF Core 10 · Npgsql · PostgreSQL 18 · JWT Bearer · `PasswordHasher` (Identity) · xUnit · Git.
-Frontend: React · TypeScript · Vite · Vitest · oxlint (Node.js 24).
+Frontend: React · TypeScript · Vite · React Router · Vitest · oxlint (Node.js 24).
 Apoio: Visual Studio, pgAdmin e requisições em arquivo `.http`.
 
 ## Funcionalidades
@@ -64,7 +64,9 @@ npm run dev     # http://localhost:5173
 - A porta 5173 é fixa (`strictPort`): é a origem liberada no CORS de Development. Se estiver ocupada, o Vite falha em vez de subir em outra porta recusada pela API.
 - A URL da API vem de `VITE_API_URL`. Em desenvolvimento, `GestaoMarmitaria.Web/.env.development` aponta para `http://localhost:5149`. O `npm run build` roda em modo production, que **não** lê esse arquivo: defina a variável (`VITE_API_URL=https://api.exemplo.com npm run build`) ou o build falha de propósito, em vez de gerar uma página em branco.
 - Chamadas à API passam por `requisitar` (`src/compartilhado/http.ts`): envia o token como `Authorization: Bearer`, omite da query os filtros nulos e transforma cada erro num `ErroApi` com `message` pronta para o usuário e um `detalhe.tipo`: `validacao` (400 com `errors`, chaves normalizadas para o nome do campo, como `Email`/`$.email` → `email`), `regraDeNegocio` (400 com `mensagem`), `naoAutenticado` (401), `semPermissao` (403), `naoEncontrado` (404), `conflito` (409 com `mensagem`), `limiteExcedido` (429, com `tentarNovamenteEmSegundos` do `Retry-After`), `inesperado` e `semConexao` (API fora do ar ou CORS recusado, que o navegador não diferencia).
-- Por enquanto a tela só verifica a conexão: chama `GET /api/status` sem token e mostra "API acessível e CORS liberado" ao conseguir ler o `401`. Um bloqueio de CORS ou a API fora do ar aparece como "não foi possível acessar a API".
+- **Login e sessão** (`src/features/autenticacao/`): `/login` envia e-mail e senha e mostra os erros da API por campo (400 com `errors`), a mensagem única de credenciais inválidas e o tempo de espera do `429`. As demais rotas ficam atrás de `RotaProtegida`, que manda para o login e volta ao destino depois (só caminhos internos). A página inicial mostra e-mail e perfil, confirma que a API aceita o token e tem o botão **Sair** (`POST /api/autenticacao/logout`, que revoga os refresh do usuário em todos os dispositivos).
+- **Onde ficam os tokens:** o access token fica só em memória; o refresh fica no `localStorage` (`gestaoMarmitaria.sessao`) para a sessão sobreviver a um recarregamento, que a restaura por `POST /api/autenticacao/renovar`. Guardar o refresh no navegador o expõe a XSS; a rotação e a revogação da família no reuso limitam o estrago. O refresh expirado é descartado sem chamar a API; um `401` na renovação apaga o guardado, e falhas transitórias (rede, `409`) o mantêm para a próxima tentativa.
+- **Sem reuso do refresh:** como o backend revoga a família quando o mesmo refresh é usado duas vezes, a renovação é *single-flight* (chamadas simultâneas na aba, como as do StrictMode, compartilham uma requisição) e serializada entre abas pela Web Locks API, relendo o refresh dentro da trava para usar o que outra aba acabou de gravar.
 - `npm test` (Vitest, sem rede: o `fetch` é simulado com corpos reais da API), `npm run lint` (oxlint) e `npm run build` (TypeScript + Vite) rodam também na CI.
 
 ### HTTPS, hosts e CORS no deploy
@@ -226,10 +228,10 @@ dotnet test GestaoMarmitaria.slnx
 - `GestaoMarmitaria.Api/Features/`: um diretório por assunto (`Autenticacao`, `Clientes`, `Produtos`, `Cardapio`, `Pedidos`, `Pagamentos`), com controller, serviço e DTOs; `Compartilhado/` guarda `PaginacaoDto`, o helper `Paginacao` e o envelope `ItensPaginadosRespostaDto<T>`, e `Pedidos/Regras/` a transição de status. Os serviços devolvem resultados tipados e os controllers fazem só o mapeamento HTTP.
 - `GestaoMarmitaria.Api/Infra/`: `Data/` (contexto, `FalhasBanco`, `IndicesUnicos` e `ExecucaoTransacional`), `Data/Configuracoes/` (mapeamento `IEntityTypeConfiguration<T>` por entidade), `Configurations/` (settings e `PoliticaSenha`), `Regras/` (normalização de e-mail e telefone e `FusoBrasilia`), `Seguranca/` (`Papeis`, `Politicas`, extensão de `ClaimsPrincipal`, `RateLimitingExtensions` e `CorsExtensions`) e `Services/` (tokens, limpeza e seed). `Models/` e `Enums/` permanecem na raiz, com namespace estável para o EF.
 - `GestaoMarmitaria.Api/Migrations/`: evolução do banco.
-- `GestaoMarmitaria.Web/`: frontend React/TypeScript (Vite); `src/compartilhado/` guarda a configuração da URL da API, o cliente HTTP (`http.ts`, com testes em `http.test.ts`) e a verificação de conexão.
+- `GestaoMarmitaria.Web/`: frontend React/TypeScript (Vite); `src/compartilhado/` guarda a configuração da URL da API e o cliente HTTP (`http.ts`); `src/features/autenticacao/` o login, a sessão, a renovação e a rota protegida; `src/features/inicio/` a página inicial. Os testes ficam ao lado do código (`*.test.ts`).
 - `GestaoMarmitaria.Tests/`: testes unitários e de integração (`IntegrationTests/`). `docs/PROGRESSO.md`: estado atual e ponto de retomada. `.github/dependabot.yml`: atualizações semanais de NuGet, npm do frontend e das actions do CI (majors de NuGet e npm exigem decisão explícita). `.github/workflows/ci.yml`: build e testes com PostgreSQL no GitHub Actions.
 
 ## Próximos passos
 
-- Frontend: login e sessão, renovação automática, listagem e detalhe de pedidos. Depois, Swagger UI e deploy.
+- Frontend: renovação automática ao receber `401` e antes do `exp`, listagem e detalhe de pedidos. Depois, Swagger UI e deploy.
 - Avaliar revogação imediata do access token após logout (hoje vale até o `exp`) e rate limiting distribuído se houver mais de uma instância.
