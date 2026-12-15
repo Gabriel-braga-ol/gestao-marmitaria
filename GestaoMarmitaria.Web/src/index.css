@@ -107,3 +107,37 @@ td {
   gap: 1rem;
   margin: 1rem 0;
 }
+
+.resumo {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+
+.resumo dt {
+  font-weight: bold;
+}
+
+.resumo dd {
+  margin: 0;
+}
+
+.acoes-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+button.perigo {
+  color: #c62828;
+}
+
+tfoot th {
+  text-align: right;
+}
+
+.historico {
+  padding-left: 1.25rem;
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { formatarDataHora, formatarMoeda } from '../../compartilhado/formatacao'
 import { ErroApi } from '../../compartilhado/http'
 import type { ItensPaginados } from '../../compartilhado/paginacao'
@@ -237,6 +237,8 @@ interface PropsLista {
 }
 
 function ListaPedidos({ pagina, desatualizada, aoMudarPagina }: PropsLista) {
+  const buscaDaLista = useLocation().search
+
   if (pagina.totalRegistros === 0) {
     return <p>Nenhum pedido encontrado.</p>
   }
@@ -271,7 +273,11 @@ function ListaPedidos({ pagina, desatualizada, aoMudarPagina }: PropsLista) {
         <tbody>
           {pagina.itens.map((pedido) => (
             <tr key={pedido.id}>
-              <td>#{pedido.id}</td>
+              <td>
+                <Link to={`/pedidos/${pedido.id}`} state={{ buscaDaLista }}>
+                  #{pedido.id}
+                </Link>
+              </td>
               <td>{formatarDataHora(pedido.dataCriacao)}</td>
               <td>{pedido.nomeCliente}</td>
               <td>{NOME_TIPO_ENTREGA[pedido.tipoEntrega] ?? pedido.tipoEntrega}</td>
