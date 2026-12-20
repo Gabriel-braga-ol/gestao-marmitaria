@@ -130,10 +130,14 @@ td {
   margin: 1rem 0;
 }
 
+/* Sem display: flex na própria <td>: ela deixaria de ser célula de tabela e
+   sairia do alinhamento e das bordas da linha. */
 .acoes-linha {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+  white-space: nowrap;
+}
+
+.acoes-linha > * + * {
+  margin-left: 0.75rem;
 }
 
 button.perigo {
