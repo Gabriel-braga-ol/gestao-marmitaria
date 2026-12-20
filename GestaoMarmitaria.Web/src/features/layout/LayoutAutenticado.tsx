@@ -20,6 +20,7 @@ export function LayoutAutenticado() {
             Início
           </NavLink>
           <NavLink to="/pedidos">Pedidos</NavLink>
+          <NavLink to="/clientes">Clientes</NavLink>
         </nav>
         <span className="usuario">
           {email} ({NOME_PERFIL[perfil] ?? perfil})

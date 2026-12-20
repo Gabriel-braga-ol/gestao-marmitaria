@@ -130,6 +130,12 @@ td {
   margin: 1rem 0;
 }
 
+.acoes-linha {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 button.perigo {
   color: #c62828;
 }

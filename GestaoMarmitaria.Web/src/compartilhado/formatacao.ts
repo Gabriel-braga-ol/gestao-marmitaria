@@ -18,3 +18,15 @@ export function formatarDataHora(dataUtc: string): string {
 
   return Number.isNaN(data.getTime()) ? dataUtc : dataHoraBrasilia.format(data)
 }
+
+/**
+ * A API guarda o telefone só com dígitos (DDD + número); exibe com máscara.
+ * Qualquer outro formato volta como veio, para não esconder um dado inesperado.
+ */
+export function formatarTelefone(telefone: string): string {
+  const partes = /^(\d{2})(\d{4,5})(\d{4})$/.exec(telefone)
+  if (partes === null) return telefone
+
+  const [, ddd, prefixo, final] = partes
+  return `(${ddd}) ${prefixo}-${final}`
+}
