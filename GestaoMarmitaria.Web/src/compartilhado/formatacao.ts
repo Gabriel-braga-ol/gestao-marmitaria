@@ -30,3 +30,12 @@ export function formatarTelefone(telefone: string): string {
   const [, ddd, prefixo, final] = partes
   return `(${ddd}) ${prefixo}-${final}`
 }
+
+/** Data sem horário da API (`DateOnly`, AAAA-MM-DD) como DD/MM/AAAA; outro formato volta como veio. */
+export function formatarData(data: string): string {
+  const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data)
+  if (partes === null) return data
+
+  const [, ano, mes, dia] = partes
+  return `${dia}/${mes}/${ano}`
+}

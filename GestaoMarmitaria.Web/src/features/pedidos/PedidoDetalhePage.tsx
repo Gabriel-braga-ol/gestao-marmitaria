@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { formatarDataHora, formatarMoeda } from '../../compartilhado/formatacao'
 import { ErroApi } from '../../compartilhado/http'
+import { useAcaoComRecarga } from '../../compartilhado/useAcaoComRecarga'
 import { useSessao } from '../autenticacao/sessaoContexto'
 import {
   FormaPagamento,
@@ -149,35 +150,9 @@ function DetalhePedido({ dados, atualizando, aoAtualizar }: PropsDetalhe) {
   )
 }
 
-/**
- * Envia uma ação do pedido e recarrega a tela depois, também num 409: outra
- * pessoa pode ter mudado o pedido, e o que vale é o estado atual da API.
- */
-function useAcaoNoPedido(aoAtualizar: () => void) {
-  const [enviando, setEnviando] = useState(false)
-  const [erro, setErro] = useState<string | null>(null)
-
-  async function executar(acao: () => Promise<unknown>, mensagemPadrao: string) {
-    setEnviando(true)
-    setErro(null)
-
-    try {
-      await acao()
-    } catch (falha) {
-      setErro(falha instanceof Error ? falha.message : mensagemPadrao)
-    } finally {
-      setEnviando(false)
-    }
-
-    aoAtualizar()
-  }
-
-  return { enviando, erro, executar }
-}
-
 function AcoesStatus({ pedido, aoAtualizar }: { pedido: Pedido; aoAtualizar: () => void }) {
   const { requisitarAutenticado } = useSessao()
-  const { enviando, erro, executar } = useAcaoNoPedido(aoAtualizar)
+  const { enviando, erro, executar } = useAcaoComRecarga(aoAtualizar)
 
   const proximo = proximoStatus(pedido.status, pedido.tipoEntrega)
   const cancelavel = podeCancelar(pedido.status)
@@ -272,7 +247,7 @@ interface PropsPagamento {
 
 function SecaoPagamento({ pedido, pagamento, reembolso, aoAtualizar }: PropsPagamento) {
   const { requisitarAutenticado, estado } = useSessao()
-  const { enviando, erro, executar } = useAcaoNoPedido(aoAtualizar)
+  const { enviando, erro, executar } = useAcaoComRecarga(aoAtualizar)
   const ehAdmin = estado.situacao === 'autenticada' && estado.sessao.perfil === 'Admin'
   const pendente = reembolsoPendente(pedido.status, pagamento, reembolso)
 

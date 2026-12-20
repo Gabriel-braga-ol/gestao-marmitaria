@@ -175,3 +175,11 @@ input.quantidade {
   padding: 0.2rem 0.4rem;
   text-align: right;
 }
+
+caption {
+  caption-side: bottom;
+  text-align: left;
+  font-size: 0.85rem;
+  opacity: 0.75;
+  padding-top: 0.5rem;
+}

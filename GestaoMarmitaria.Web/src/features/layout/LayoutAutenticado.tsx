@@ -20,6 +20,7 @@ export function LayoutAutenticado() {
             Início
           </NavLink>
           <NavLink to="/pedidos">Pedidos</NavLink>
+          <NavLink to="/cardapio">Cardápio</NavLink>
           <NavLink to="/clientes">Clientes</NavLink>
           <NavLink to="/produtos">Produtos</NavLink>
         </nav>

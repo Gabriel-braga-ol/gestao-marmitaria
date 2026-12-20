@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatarDataHora, formatarMoeda, formatarTelefone } from './formatacao'
+import { formatarData, formatarDataHora, formatarMoeda, formatarTelefone } from './formatacao'
 
 describe('formatarMoeda', () => {
   it('formata em reais', () => {
@@ -26,5 +26,15 @@ describe('formatarTelefone', () => {
 
   it('devolve como veio o que não é DDD + número', () => {
     expect(formatarTelefone('999998888')).toBe('999998888')
+  })
+})
+
+describe('formatarData', () => {
+  it('mostra a data sem horário no formato brasileiro, sem mudar de fuso', () => {
+    expect(formatarData('2026-12-20')).toBe('20/12/2026')
+  })
+
+  it('devolve como veio o que não é AAAA-MM-DD', () => {
+    expect(formatarData('20/12/2026')).toBe('20/12/2026')
   })
 })
