@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { LoginPage } from './features/autenticacao/LoginPage'
 import { RotaProtegida } from './features/autenticacao/RotaProtegida'
 import { SessaoProvider } from './features/autenticacao/SessaoProvider'
+import { CardapioPage } from './features/cardapio/CardapioPage'
 import { ClienteFormularioPage } from './features/clientes/ClienteFormularioPage'
 import { ClientesPage } from './features/clientes/ClientesPage'
 import { InicioPage } from './features/inicio/InicioPage'
@@ -30,6 +31,7 @@ function App() {
               <Route path="/produtos" element={<ProdutosPage />} />
               <Route path="/produtos/novo" element={<ProdutoFormularioPage />} />
               <Route path="/produtos/:id/editar" element={<ProdutoFormularioPage />} />
+              <Route path="/cardapio" element={<CardapioPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
