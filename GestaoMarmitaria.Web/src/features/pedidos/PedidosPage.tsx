@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { formatarDataHora, formatarMoeda } from '../../compartilhado/formatacao'
 import { ErroApi } from '../../compartilhado/http'
+import { PaginaAlemDaUltima, Paginacao } from '../../compartilhado/ControlesPaginacao'
 import type { ItensPaginados } from '../../compartilhado/paginacao'
 import { useSessao } from '../autenticacao/sessaoContexto'
 import { NOME_STATUS, NOME_TIPO_ENTREGA, listarPedidos, type Pedido } from './api'
@@ -246,16 +247,8 @@ function ListaPedidos({ pagina, desatualizada, aoMudarPagina }: PropsLista) {
     return <p>Nenhum pedido encontrado.</p>
   }
 
-  // A API devolve página vazia, sem erro, quando ela passa da última.
   if (pagina.itens.length === 0) {
-    return (
-      <p>
-        Nenhum pedido nesta página.{' '}
-        <button type="button" onClick={() => aoMudarPagina(1)}>
-          Ir para a primeira página
-        </button>
-      </p>
-    )
+    return <PaginaAlemDaUltima nome="pedido" aoVoltar={() => aoMudarPagina(1)} />
   }
 
   return (
@@ -291,26 +284,7 @@ function ListaPedidos({ pagina, desatualizada, aoMudarPagina }: PropsLista) {
         </tbody>
       </table>
 
-      <nav className="paginacao" aria-label="Paginação">
-        <button
-          type="button"
-          disabled={pagina.pagina <= 1}
-          onClick={() => aoMudarPagina(pagina.pagina - 1)}
-        >
-          Anterior
-        </button>
-        <span>
-          Página {pagina.pagina} de {pagina.totalPaginas} · {pagina.totalRegistros}{' '}
-          {pagina.totalRegistros === 1 ? 'pedido' : 'pedidos'}
-        </span>
-        <button
-          type="button"
-          disabled={pagina.pagina >= pagina.totalPaginas}
-          onClick={() => aoMudarPagina(pagina.pagina + 1)}
-        >
-          Próxima
-        </button>
-      </nav>
+      <Paginacao pagina={pagina} nomes={['pedido', 'pedidos']} aoMudarPagina={aoMudarPagina} />
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { hojeEmBrasilia } from '../../compartilhado/datas'
 import { formatarMoeda } from '../../compartilhado/formatacao'
 import { ErroApi } from '../../compartilhado/http'
+import { MensagensCampo } from '../../compartilhado/MensagensCampo'
 import { useSessao } from '../autenticacao/sessaoContexto'
 import { obterCardapio } from '../cardapio/api'
 import { listarTodosOsClientes, type Cliente } from '../clientes/api'
@@ -314,15 +315,5 @@ function TabelaOpcoes({ opcoes, quantidades, errosPorProduto, aoAlterar }: Props
         })}
       </tbody>
     </table>
-  )
-}
-
-function MensagensCampo({ id, mensagens }: { id: string; mensagens: string[] | undefined }) {
-  if (!mensagens?.length) return null
-
-  return (
-    <small id={id} className="erro">
-      {mensagens.join(' ')}
-    </small>
   )
 }
