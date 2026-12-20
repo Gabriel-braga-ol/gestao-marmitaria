@@ -9,6 +9,8 @@ import { LayoutAutenticado } from './features/layout/LayoutAutenticado'
 import { NovoPedidoPage } from './features/pedidos/NovoPedidoPage'
 import { PedidoDetalhePage } from './features/pedidos/PedidoDetalhePage'
 import { PedidosPage } from './features/pedidos/PedidosPage'
+import { ProdutoFormularioPage } from './features/produtos/ProdutoFormularioPage'
+import { ProdutosPage } from './features/produtos/ProdutosPage'
 
 function App() {
   return (
@@ -25,6 +27,9 @@ function App() {
               <Route path="/clientes" element={<ClientesPage />} />
               <Route path="/clientes/novo" element={<ClienteFormularioPage />} />
               <Route path="/clientes/:id/editar" element={<ClienteFormularioPage />} />
+              <Route path="/produtos" element={<ProdutosPage />} />
+              <Route path="/produtos/novo" element={<ProdutoFormularioPage />} />
+              <Route path="/produtos/:id/editar" element={<ProdutoFormularioPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
