@@ -2,7 +2,10 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { formatarDataHora, formatarMoeda } from '../../compartilhado/formatacao'
 import { ErroApi } from '../../compartilhado/http'
+import { AlertaErro } from '../../compartilhado/AlertaErro'
+import { Campo } from '../../compartilhado/Campo'
 import { PaginaAlemDaUltima, Paginacao } from '../../compartilhado/ControlesPaginacao'
+import { TituloComAcao } from '../../compartilhado/TituloComAcao'
 import type { ItensPaginados } from '../../compartilhado/paginacao'
 import { useSessao } from '../autenticacao/sessaoContexto'
 import { NOME_STATUS, NOME_TIPO_ENTREGA, listarPedidos, type Pedido } from './api'
@@ -54,10 +57,9 @@ export function PedidosPage() {
 
   return (
     <main className="largo">
-      <div className="titulo-com-acao">
-        <h1>Pedidos</h1>
+      <TituloComAcao titulo="Pedidos">
         <Link to="/pedidos/novo">+ Novo pedido</Link>
-      </div>
+      </TituloComAcao>
 
       <FormularioFiltros
         key={busca}
@@ -115,8 +117,7 @@ function FormularioFiltros({ filtrosIniciais, errosPorCampo, aoFiltrar, aoLimpar
   return (
     // noValidate: período invertido, cliente e status são validados pela API.
     <form className="filtros" onSubmit={enviar} noValidate>
-      <div className="campo">
-        <label htmlFor="filtro-status">Status</label>
+      <Campo id="filtro-status" idErro="erro-status" rotulo="Status" erros={errosPorCampo.status}>
         <select {...propsDoCampo('status')} onChange={(evento) => alterar('status', evento.target.value)}>
           <option value="">Todos</option>
           {Object.entries(NOME_STATUS).map(([valor, nome]) => (
@@ -125,11 +126,9 @@ function FormularioFiltros({ filtrosIniciais, errosPorCampo, aoFiltrar, aoLimpar
             </option>
           ))}
         </select>
-        <ErroDoCampo campo="status" errosPorCampo={errosPorCampo} />
-      </div>
+      </Campo>
 
-      <div className="campo">
-        <label htmlFor="filtro-clienteId">Cliente (ID)</label>
+      <Campo id="filtro-clienteId" idErro="erro-clienteId" rotulo="Cliente (ID)" erros={errosPorCampo.clienteId}>
         <input
           {...propsDoCampo('clienteId')}
           type="number"
@@ -137,41 +136,38 @@ function FormularioFiltros({ filtrosIniciais, errosPorCampo, aoFiltrar, aoLimpar
           inputMode="numeric"
           onChange={(evento) => alterar('clienteId', evento.target.value)}
         />
-        <ErroDoCampo campo="clienteId" errosPorCampo={errosPorCampo} />
-      </div>
+      </Campo>
 
-      <div className="campo">
-        <label htmlFor="filtro-dataInicial">Criado de</label>
+      <Campo id="filtro-dataInicial" idErro="erro-dataInicial" rotulo="Criado de" erros={errosPorCampo.dataInicial}>
         <input
           {...propsDoCampo('dataInicial')}
           type="date"
           onChange={(evento) => alterar('dataInicial', evento.target.value)}
         />
-        <ErroDoCampo campo="dataInicial" errosPorCampo={errosPorCampo} />
-      </div>
+      </Campo>
 
-      <div className="campo">
-        <label htmlFor="filtro-dataFinal">Criado até</label>
+      <Campo id="filtro-dataFinal" idErro="erro-dataFinal" rotulo="Criado até" erros={errosPorCampo.dataFinal}>
         <input
           {...propsDoCampo('dataFinal')}
           type="date"
           onChange={(evento) => alterar('dataFinal', evento.target.value)}
         />
-        <ErroDoCampo campo="dataFinal" errosPorCampo={errosPorCampo} />
-      </div>
+      </Campo>
 
-      <div className="campo">
-        <label htmlFor="filtro-pago">Pagamento</label>
+      <Campo id="filtro-pago" idErro="erro-pago" rotulo="Pagamento" erros={errosPorCampo.pago}>
         <select {...propsDoCampo('pago')} onChange={(evento) => alterar('pago', evento.target.value)}>
           <option value="">Todos</option>
           <option value="true">Pago</option>
           <option value="false">Não pago</option>
         </select>
-        <ErroDoCampo campo="pago" errosPorCampo={errosPorCampo} />
-      </div>
+      </Campo>
 
-      <div className="campo">
-        <label htmlFor="filtro-reembolsoPendente">Reembolso</label>
+      <Campo
+        id="filtro-reembolsoPendente"
+        idErro="erro-reembolsoPendente"
+        rotulo="Reembolso"
+        erros={errosPorCampo.reembolsoPendente}
+      >
         <select
           {...propsDoCampo('reembolsoPendente')}
           onChange={(evento) => alterar('reembolsoPendente', evento.target.value)}
@@ -180,8 +176,7 @@ function FormularioFiltros({ filtrosIniciais, errosPorCampo, aoFiltrar, aoLimpar
           <option value="true">Pendente</option>
           <option value="false">Sem pendência</option>
         </select>
-        <ErroDoCampo campo="reembolsoPendente" errosPorCampo={errosPorCampo} />
-      </div>
+      </Campo>
 
       <div className="acoes">
         <button type="submit">Filtrar</button>
@@ -199,18 +194,6 @@ function FormularioFiltros({ filtrosIniciais, errosPorCampo, aoFiltrar, aoLimpar
   )
 }
 
-function ErroDoCampo({ campo, errosPorCampo }: { campo: CampoFiltro; errosPorCampo: ErrosPorCampo }) {
-  const mensagens = errosPorCampo[campo]
-
-  if (!mensagens?.length) return null
-
-  return (
-    <small id={`erro-${campo}`} className="erro">
-      {mensagens.join(' ')}
-    </small>
-  )
-}
-
 function MensagemErro({ erro, errosPorCampo }: { erro: unknown; errosPorCampo: ErrosPorCampo }) {
   // Erros de validação de campos do formulário já aparecem junto a cada campo;
   // aqui ficam a mensagem geral e os de campos fora dele (como a página).
@@ -220,18 +203,7 @@ function MensagemErro({ erro, errosPorCampo }: { erro: unknown; errosPorCampo: E
 
   const mensagem = erro instanceof Error ? erro.message : 'Falha ao consultar os pedidos.'
 
-  return (
-    <div role="alert" className="erro">
-      <p>{mensagem}</p>
-      {errosForaDoFormulario.length > 0 && (
-        <ul>
-          {errosForaDoFormulario.map((texto) => (
-            <li key={texto}>{texto}</li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
+  return <AlertaErro mensagem={mensagem} detalhes={errosForaDoFormulario} />
 }
 
 interface PropsLista {

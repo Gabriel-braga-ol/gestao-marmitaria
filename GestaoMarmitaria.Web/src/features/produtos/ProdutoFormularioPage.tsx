@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ErroApi } from '../../compartilhado/http'
+import { AlertaErro } from '../../compartilhado/AlertaErro'
+import { Campo } from '../../compartilhado/Campo'
 import { MensagensCampo } from '../../compartilhado/MensagensCampo'
 import { useSessao } from '../autenticacao/sessaoContexto'
 import { NOME_TIPO_PRODUTO, atualizarProduto, criarProduto, obterProduto } from './api'
@@ -130,14 +132,11 @@ function FormularioCadastro({ id, formularioInicial }: { id: string | undefined;
   return (
     // noValidate: obrigatórios, faixa de preço e tipo são validados pela API.
     <form onSubmit={enviar} noValidate>
-      <div className="campo">
-        <label htmlFor="produto-nome">Nome</label>
+      <Campo id="produto-nome" idErro="erro-nome" rotulo="Nome" erros={errosPorCampo.nome}>
         <input {...propsDoCampo('nome')} onChange={(evento) => alterar('nome', evento.target.value)} />
-        <MensagensCampo id="erro-nome" mensagens={errosPorCampo.nome} />
-      </div>
+      </Campo>
 
-      <div className="campo">
-        <label htmlFor="produto-tipo">Tipo</label>
+      <Campo id="produto-tipo" idErro="erro-tipo" rotulo="Tipo" erros={errosPorCampo.tipo}>
         <select {...propsDoCampo('tipo')} onChange={(evento) => alterar('tipo', evento.target.value)}>
           <option value="">Selecione...</option>
           {Object.entries(NOME_TIPO_PRODUTO).map(([valor, nome]) => (
@@ -146,29 +145,24 @@ function FormularioCadastro({ id, formularioInicial }: { id: string | undefined;
             </option>
           ))}
         </select>
-        <MensagensCampo id="erro-tipo" mensagens={errosPorCampo.tipo} />
-      </div>
+      </Campo>
 
-      <div className="campo">
-        <label htmlFor="produto-preco">Preço (R$)</label>
+      <Campo id="produto-preco" idErro="erro-preco" rotulo="Preço (R$)" erros={errosPorCampo.preco}>
         <input
           {...propsDoCampo('preco')}
           inputMode="decimal"
           placeholder="0,00"
           onChange={(evento) => alterar('preco', evento.target.value)}
         />
-        <MensagensCampo id="erro-preco" mensagens={errosPorCampo.preco} />
-      </div>
+      </Campo>
 
-      <div className="campo">
-        <label htmlFor="produto-descricao">Descrição (opcional)</label>
+      <Campo id="produto-descricao" idErro="erro-descricao" rotulo="Descrição (opcional)" erros={errosPorCampo.descricao}>
         <textarea
           {...propsDoCampo('descricao')}
           rows={3}
           onChange={(evento) => alterar('descricao', evento.target.value)}
         />
-        <MensagensCampo id="erro-descricao" mensagens={errosPorCampo.descricao} />
-      </div>
+      </Campo>
 
       {id !== undefined && (
         <div className="campo">
@@ -184,18 +178,7 @@ function FormularioCadastro({ id, formularioInicial }: { id: string | undefined;
         </div>
       )}
 
-      {erroGeral && (
-        <div role="alert" className="erro">
-          <p>{erroGeral}</p>
-          {errosForaDosCampos.length > 0 && (
-            <ul>
-              {errosForaDosCampos.map((texto) => (
-                <li key={texto}>{texto}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      {erroGeral && <AlertaErro mensagem={erroGeral} detalhes={errosForaDosCampos} />}
 
       <button type="submit" disabled={enviando}>
         {enviando ? 'Gravando...' : id === undefined ? 'Cadastrar produto' : 'Salvar alterações'}

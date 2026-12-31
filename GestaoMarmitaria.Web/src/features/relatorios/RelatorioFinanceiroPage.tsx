@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router'
 import { hojeEmBrasilia } from '../../compartilhado/datas'
 import { formatarData, formatarMoeda } from '../../compartilhado/formatacao'
 import { ErroApi } from '../../compartilhado/http'
-import { MensagensCampo } from '../../compartilhado/MensagensCampo'
+import { AlertaErro } from '../../compartilhado/AlertaErro'
+import { Campo } from '../../compartilhado/Campo'
 import { useSessao } from '../autenticacao/sessaoContexto'
 import { NOME_FORMA_PAGAMENTO } from '../pedidos/api'
 import { obterRelatorioFinanceiro, type RelatorioFinanceiro } from './api'
@@ -96,17 +97,18 @@ function FormularioPeriodo({ periodoInicial, errosPorCampo, aoConsultar }: Props
   return (
     // noValidate: datas obrigatórias e período invertido são validados pela API.
     <form className="filtros" onSubmit={enviar} noValidate>
-      <div className="campo">
-        <label htmlFor="relatorio-dataInicial">Pedidos criados de</label>
+      <Campo
+        id="relatorio-dataInicial"
+        idErro="erro-dataInicial"
+        rotulo="Pedidos criados de"
+        erros={errosPorCampo.dataInicial}
+      >
         <input {...propsDoCampo('dataInicial')} />
-        <MensagensCampo id="erro-dataInicial" mensagens={errosPorCampo.dataInicial} />
-      </div>
+      </Campo>
 
-      <div className="campo">
-        <label htmlFor="relatorio-dataFinal">até (inclusive)</label>
+      <Campo id="relatorio-dataFinal" idErro="erro-dataFinal" rotulo="até (inclusive)" erros={errosPorCampo.dataFinal}>
         <input {...propsDoCampo('dataFinal')} />
-        <MensagensCampo id="erro-dataFinal" mensagens={errosPorCampo.dataFinal} />
-      </div>
+      </Campo>
 
       <div className="acoes">
         <button type="submit">Consultar</button>
@@ -123,16 +125,10 @@ function MensagemErro({ erro, errosPorCampo }: { erro: unknown; errosPorCampo: E
     .flatMap(([, mensagens]) => mensagens)
 
   return (
-    <div role="alert" className="erro">
-      <p>{erro instanceof Error ? erro.message : 'Falha ao consultar o relatório.'}</p>
-      {errosForaDoFormulario.length > 0 && (
-        <ul>
-          {errosForaDoFormulario.map((texto) => (
-            <li key={texto}>{texto}</li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <AlertaErro
+      mensagem={erro instanceof Error ? erro.message : 'Falha ao consultar o relatório.'}
+      detalhes={errosForaDoFormulario}
+    />
   )
 }
 

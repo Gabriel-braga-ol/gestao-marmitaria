@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { Link } from 'react-router'
 import { formatarTelefone } from '../../compartilhado/formatacao'
 import { PaginaAlemDaUltima, Paginacao } from '../../compartilhado/ControlesPaginacao'
+import { TituloComAcao } from '../../compartilhado/TituloComAcao'
 import type { ItensPaginados } from '../../compartilhado/paginacao'
 import { useListaPaginada } from '../../compartilhado/useListaPaginada'
 import { useSessao } from '../autenticacao/sessaoContexto'
@@ -30,10 +31,9 @@ export function ClientesPage() {
 
   return (
     <main className="largo">
-      <div className="titulo-com-acao">
-        <h1>Clientes</h1>
+      <TituloComAcao titulo="Clientes">
         <Link to="/clientes/novo">+ Novo cliente</Link>
-      </div>
+      </TituloComAcao>
 
       {aviso && <p role="status">{aviso}</p>}
 

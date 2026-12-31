@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Campo } from '../../compartilhado/Campo'
 import { descreverErroLogin, type ErroLogin } from './erroLogin'
 import { useSessao } from './sessaoContexto'
 
@@ -63,8 +64,7 @@ export function LoginPage() {
 
       {/* noValidate: as regras de e-mail e senha são as da API, mostradas por campo. */}
       <form onSubmit={enviar} noValidate>
-        <div className="campo">
-          <label htmlFor="email">E-mail</label>
+        <Campo id="email" rotulo="E-mail" erros={erro.email ? [erro.email] : undefined}>
           <input
             id="email"
             type="email"
@@ -74,11 +74,9 @@ export function LoginPage() {
             aria-invalid={erro.email !== null}
             aria-describedby={erro.email ? 'erro-email' : undefined}
           />
-          {erro.email && <small id="erro-email" className="erro">{erro.email}</small>}
-        </div>
+        </Campo>
 
-        <div className="campo">
-          <label htmlFor="senha">Senha</label>
+        <Campo id="senha" rotulo="Senha" erros={erro.senha ? [erro.senha] : undefined}>
           <input
             id="senha"
             type="password"
@@ -88,8 +86,7 @@ export function LoginPage() {
             aria-invalid={erro.senha !== null}
             aria-describedby={erro.senha ? 'erro-senha' : undefined}
           />
-          {erro.senha && <small id="erro-senha" className="erro">{erro.senha}</small>}
-        </div>
+        </Campo>
 
         {erro.geral && <p role="alert" className="erro">{erro.geral}</p>}
 

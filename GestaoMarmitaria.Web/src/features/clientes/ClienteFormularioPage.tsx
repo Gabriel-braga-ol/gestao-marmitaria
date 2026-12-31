@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ErroApi } from '../../compartilhado/http'
-import { MensagensCampo } from '../../compartilhado/MensagensCampo'
+import { AlertaErro } from '../../compartilhado/AlertaErro'
+import { Campo } from '../../compartilhado/Campo'
 import { useSessao } from '../autenticacao/sessaoContexto'
 import { atualizarCliente, criarCliente, obterCliente } from './api'
 import {
@@ -130,41 +131,24 @@ function FormularioCadastro({ id, formularioInicial }: { id: string | undefined;
   return (
     // noValidate: obrigatórios, formato do telefone e limites são validados pela API.
     <form onSubmit={enviar} noValidate>
-      <div className="campo">
-        <label htmlFor="cliente-nome">Nome</label>
+      <Campo id="cliente-nome" idErro="erro-nome" rotulo="Nome" erros={errosPorCampo.nome}>
         <input {...propsDoCampo('nome')} onChange={(evento) => alterar('nome', evento.target.value)} />
-        <MensagensCampo id="erro-nome" mensagens={errosPorCampo.nome} />
-      </div>
+      </Campo>
 
-      <div className="campo">
-        <label htmlFor="cliente-telefone">Telefone (com DDD)</label>
+      <Campo id="cliente-telefone" idErro="erro-telefone" rotulo="Telefone (com DDD)" erros={errosPorCampo.telefone}>
         <input
           {...propsDoCampo('telefone')}
           type="tel"
           placeholder="(21) 99999-9999"
           onChange={(evento) => alterar('telefone', evento.target.value)}
         />
-        <MensagensCampo id="erro-telefone" mensagens={errosPorCampo.telefone} />
-      </div>
+      </Campo>
 
-      <div className="campo">
-        <label htmlFor="cliente-endereco">Endereço (opcional)</label>
+      <Campo id="cliente-endereco" idErro="erro-endereco" rotulo="Endereço (opcional)" erros={errosPorCampo.endereco}>
         <textarea {...propsDoCampo('endereco')} rows={2} onChange={(evento) => alterar('endereco', evento.target.value)} />
-        <MensagensCampo id="erro-endereco" mensagens={errosPorCampo.endereco} />
-      </div>
+      </Campo>
 
-      {erroGeral && (
-        <div role="alert" className="erro">
-          <p>{erroGeral}</p>
-          {errosForaDosCampos.length > 0 && (
-            <ul>
-              {errosForaDosCampos.map((texto) => (
-                <li key={texto}>{texto}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      {erroGeral && <AlertaErro mensagem={erroGeral} detalhes={errosForaDosCampos} />}
 
       <button type="submit" disabled={enviando}>
         {enviando ? 'Gravando...' : id === undefined ? 'Cadastrar cliente' : 'Salvar alterações'}
