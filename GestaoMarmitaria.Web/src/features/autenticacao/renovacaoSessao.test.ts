@@ -77,6 +77,7 @@ describe('criarRenovadorSessao', () => {
       renovarNaApi,
       armazenamento: criarArmazenamentoSessao(criarArmazenamentoEmMemoria()),
       executarComTrava: semTrava,
+      agora: () => AGORA,
     })
 
     await expect(renovar()).resolves.toBeNull()
@@ -89,7 +90,7 @@ describe('criarRenovadorSessao', () => {
     const { renovarNaApi } = criarApiQueRotaciona('refresh-0')
     const armazenamento = criarArmazenamentoSessao(memoria)
 
-    const renovar = criarRenovadorSessao({ renovarNaApi, armazenamento, executarComTrava: semTrava })
+    const renovar = criarRenovadorSessao({ renovarNaApi, armazenamento, executarComTrava: semTrava, agora: () => AGORA })
 
     const sessao = await renovar()
 
@@ -109,6 +110,7 @@ describe('criarRenovadorSessao', () => {
       renovarNaApi,
       armazenamento: criarArmazenamentoSessao(memoria),
       executarComTrava: semTrava,
+      agora: () => AGORA,
     })
 
     // O StrictMode monta o efeito de inicialização duas vezes.
@@ -128,6 +130,7 @@ describe('criarRenovadorSessao', () => {
       renovarNaApi,
       armazenamento: criarArmazenamentoSessao(memoria),
       executarComTrava: semTrava,
+      agora: () => AGORA,
     })
 
     await renovar()
@@ -148,11 +151,13 @@ describe('criarRenovadorSessao', () => {
       renovarNaApi,
       armazenamento: criarArmazenamentoSessao(memoriaCompartilhada),
       executarComTrava: travaEntreAbas,
+      agora: () => AGORA,
     })
     const abaB = criarRenovadorSessao({
       renovarNaApi,
       armazenamento: criarArmazenamentoSessao(memoriaCompartilhada),
       executarComTrava: travaEntreAbas,
+      agora: () => AGORA,
     })
 
     const [sessaoA, sessaoB] = await Promise.all([abaA(), abaB()])
@@ -171,11 +176,13 @@ describe('criarRenovadorSessao', () => {
       renovarNaApi,
       armazenamento: criarArmazenamentoSessao(memoriaCompartilhada),
       executarComTrava: semTrava,
+      agora: () => AGORA,
     })
     const abaB = criarRenovadorSessao({
       renovarNaApi,
       armazenamento: criarArmazenamentoSessao(memoriaCompartilhada),
       executarComTrava: semTrava,
+      agora: () => AGORA,
     })
 
     await Promise.all([abaA(), abaB()])
@@ -191,7 +198,7 @@ describe('criarRenovadorSessao', () => {
       throw new ErroApi({ tipo: 'naoAutenticado', status: 401 }, 'inválido')
     })
 
-    const renovar = criarRenovadorSessao({ renovarNaApi, armazenamento, executarComTrava: semTrava })
+    const renovar = criarRenovadorSessao({ renovarNaApi, armazenamento, executarComTrava: semTrava, agora: () => AGORA })
 
     await expect(renovar()).resolves.toBeNull()
     expect(armazenamento.ler()).toBeNull()
@@ -205,7 +212,7 @@ describe('criarRenovadorSessao', () => {
       throw new ErroApi({ tipo: 'semConexao' }, 'Não foi possível conectar à API.')
     })
 
-    const renovar = criarRenovadorSessao({ renovarNaApi, armazenamento, executarComTrava: semTrava })
+    const renovar = criarRenovadorSessao({ renovarNaApi, armazenamento, executarComTrava: semTrava, agora: () => AGORA })
 
     await expect(renovar()).rejects.toBeInstanceOf(ErroApi)
     expect(armazenamento.ler()?.refreshToken).toBe('refresh-0')
