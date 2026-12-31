@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
+import { Campo } from '../../compartilhado/Campo'
 import { hojeEmBrasilia } from '../../compartilhado/datas'
 import { formatarData, formatarMoeda } from '../../compartilhado/formatacao'
 import { useAcaoComRecarga } from '../../compartilhado/useAcaoComRecarga'
@@ -70,10 +71,9 @@ export function CardapioPage() {
       </h1>
 
       <div className="filtros">
-        <div className="campo">
-          <label htmlFor="cardapio-data">Data</label>
+        <Campo id="cardapio-data" rotulo="Data">
           <input id="cardapio-data" type="date" value={data} onChange={(evento) => irParaData(evento.target.value)} />
-        </div>
+        </Campo>
         <div className="acoes">
           <button type="button" disabled={data === hoje} onClick={() => irParaData(hoje)}>
             Hoje

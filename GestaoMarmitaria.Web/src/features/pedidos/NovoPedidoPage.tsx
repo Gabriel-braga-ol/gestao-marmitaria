@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router'
 import { hojeEmBrasilia } from '../../compartilhado/datas'
 import { formatarMoeda } from '../../compartilhado/formatacao'
 import { ErroApi } from '../../compartilhado/http'
+import { AlertaErro } from '../../compartilhado/AlertaErro'
+import { Campo } from '../../compartilhado/Campo'
 import { MensagensCampo } from '../../compartilhado/MensagensCampo'
 import { useSessao } from '../autenticacao/sessaoContexto'
 import { obterCardapio } from '../cardapio/api'
@@ -148,8 +150,7 @@ function FormularioNovoPedido({ catalogo }: { catalogo: Catalogo }) {
   return (
     // noValidate: as regras (cliente, itens, endereço, limites) são as da API.
     <form onSubmit={enviar} noValidate>
-      <div className="campo">
-        <label htmlFor="pedido-cliente">Cliente</label>
+      <Campo id="pedido-cliente" idErro="erro-clienteId" rotulo="Cliente" erros={erros.demais.clienteId}>
         <select
           id="pedido-cliente"
           value={formulario.clienteId}
@@ -164,8 +165,7 @@ function FormularioNovoPedido({ catalogo }: { catalogo: Catalogo }) {
             </option>
           ))}
         </select>
-        <MensagensCampo id="erro-clienteId" mensagens={erros.demais.clienteId} />
-      </div>
+      </Campo>
 
       <fieldset className="campo">
         <legend>Tipo</legend>
@@ -191,8 +191,12 @@ function FormularioNovoPedido({ catalogo }: { catalogo: Catalogo }) {
       </fieldset>
 
       {ehEntrega && (
-        <div className="campo">
-          <label htmlFor="pedido-endereco">Endereço de entrega</label>
+        <Campo
+          id="pedido-endereco"
+          idErro="erro-enderecoEntrega"
+          rotulo="Endereço de entrega"
+          erros={erros.demais.enderecoEntrega}
+        >
           <textarea
             id="pedido-endereco"
             rows={2}
@@ -201,8 +205,7 @@ function FormularioNovoPedido({ catalogo }: { catalogo: Catalogo }) {
             aria-invalid={Boolean(erros.demais.enderecoEntrega)}
             aria-describedby={erros.demais.enderecoEntrega ? 'erro-enderecoEntrega' : undefined}
           />
-          <MensagensCampo id="erro-enderecoEntrega" mensagens={erros.demais.enderecoEntrega} />
-        </div>
+        </Campo>
       )}
 
       <h2>Marmitas do dia</h2>
@@ -230,8 +233,7 @@ function FormularioNovoPedido({ catalogo }: { catalogo: Catalogo }) {
       )}
       <MensagensCampo id="erro-itens" mensagens={erros.demais.itens} />
 
-      <div className="campo">
-        <label htmlFor="pedido-observacoes">Observações</label>
+      <Campo id="pedido-observacoes" idErro="erro-observacoes" rotulo="Observações" erros={erros.demais.observacoes}>
         <textarea
           id="pedido-observacoes"
           rows={2}
@@ -240,21 +242,9 @@ function FormularioNovoPedido({ catalogo }: { catalogo: Catalogo }) {
           aria-invalid={Boolean(erros.demais.observacoes)}
           aria-describedby={erros.demais.observacoes ? 'erro-observacoes' : undefined}
         />
-        <MensagensCampo id="erro-observacoes" mensagens={erros.demais.observacoes} />
-      </div>
+      </Campo>
 
-      {erroGeral && (
-        <div role="alert" className="erro">
-          <p>{erroGeral}</p>
-          {errosForaDosCampos.length > 0 && (
-            <ul>
-              {errosForaDosCampos.map((texto) => (
-                <li key={texto}>{texto}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      {erroGeral && <AlertaErro mensagem={erroGeral} detalhes={errosForaDosCampos} />}
 
       <button type="submit" disabled={enviando}>
         {enviando ? 'Criando...' : 'Criar pedido'}
